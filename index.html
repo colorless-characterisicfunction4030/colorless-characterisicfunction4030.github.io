@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="記帳儲蓄">
+<meta name="theme-color" content="#3e6d59">
+<meta name="description" content="私人記帳同儲蓄追蹤，資料只留喺你部裝置。">
+<title>記帳儲蓄</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>記帳儲蓄</header>
+<div id="syncBanner" class="banner banner-sync" hidden role="status"></div>
+
+<div id="home" class="tab active">
+  <div id="budgetBanner" class="banner" hidden></div>
+  <div class="summary">
+    <div>
+      <div class="label">本月支出</div>
+      <div class="value negative" id="monthExpense">$0.00</div>
+    </div>
+    <div>
+      <div class="label">本月收入</div>
+      <div class="value positive" id="monthIncome">$0.00</div>
+    </div>
+    <div>
+      <div class="label">淨儲蓄</div>
+      <div class="value" id="monthNet">$0.00</div>
+    </div>
+  </div>
+  <div id="budgetPanel" class="budget-card" hidden></div>
+  <div class="section">
+    <h2>交易紀錄 <span class="list-count" id="txCount"></span></h2>
+    <div class="filter-bar">
+      <input type="search" id="txSearch" placeholder="搜尋備註或分類" autocomplete="off" enterkeyhint="search">
+      <div class="filter-row">
+        <select id="filterMonth" aria-label="月份"></select>
+        <select id="filterType" aria-label="類型">
+          <option value="all">全部類型</option>
+          <option value="expense">支出</option>
+          <option value="income">收入</option>
+        </select>
+        <select id="filterCategory" aria-label="分類"></select>
+      </div>
+    </div>
+    <div class="tx-list" id="txList"></div>
+  </div>
+</div>
+
+<div id="charts" class="tab">
+  <div class="section">
+    <h2>本月支出分類</h2>
+    <div id="catChart"></div>
+  </div>
+  <div class="section">
+    <h2>近六個月收支</h2>
+    <div id="trendChart"></div>
+  </div>
+</div>
+
+<div id="goals" class="tab">
+  <div class="section">
+    <h2>儲蓄目標</h2>
+    <div class="goal-list" id="goalList"></div>
+    <button type="button" class="btn" onclick="openGoalModal()">＋ 新增目標</button>
+  </div>
+</div>
+
+<div id="more" class="tab">
+  <div class="section">
+    <h2>每月預算</h2>
+    <p class="hint">設定每月總預算，亦都可以為個別支出分類加預算。超支時主頁會顯示提醒。留空即代表唔設該項預算。</p>
+    <div class="form-group">
+      <label for="budgetOverall">每月總預算 (HKD)</label>
+      <input type="number" id="budgetOverall" placeholder="例如 15000" step="0.01" min="0" inputmode="decimal">
+    </div>
+    <h3 style="font-size:1rem;margin:16px 0 10px">分類預算（可選）</h3>
+    <div id="budgetCategoryFields"></div>
+    <button type="button" class="btn" id="saveBudgetBtn">儲存預算</button>
+  </div>
+  <div class="section">
+    <h2>備份資料</h2>
+    <p class="hint">所有資料只存放喺呢部裝置嘅瀏覽器入面（鍵名 financeApp_v1），唔會上傳到伺服器。換機或者清瀏覽器資料前，請先匯出備份。</p>
+    <p class="hint">你可以喺對話入面同助手講你用咗啲乜（例如「今日午餐 68 蚊」）。助手記低之後，打開或重新整理呢個 App 就會同步；或者撳助手傳俾你嘅確認入帳連結。</p>
+    <button type="button" class="btn" id="exportJsonBtn">匯出 JSON 備份</button>
+    <button type="button" class="btn secondary" id="exportCsvBtn">匯出交易 CSV</button>
+    <button type="button" class="btn secondary" id="importMergeBtn">匯入並合併</button>
+    <button type="button" class="btn secondary" id="importReplaceBtn">匯入並取代全部</button>
+    <input type="file" id="importFile" class="hidden-file" accept="application/json,.json">
+    <p class="hint">「合併」只會加入備份入面未有嘅記錄，已有嘅唔會改動。</p>
+    <p class="warn-note">「取代全部」會完全取代而家所有交易、目標同預算，無法還原。請先匯出現有資料再匯入。</p>
+  </div>
+</div>
+
+<nav>
+  <button type="button" class="active" data-tab="home" onclick="switchTab('home')">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+    主頁
+  </button>
+  <button type="button" onclick="openAddModal()">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+    記帳
+  </button>
+  <button type="button" data-tab="charts" onclick="switchTab('charts')">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z"/></svg>
+    圖表
+  </button>
+  <button type="button" data-tab="goals" onclick="switchTab('goals')">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+    目標
+  </button>
+  <button type="button" data-tab="more" onclick="switchTab('more')">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+    更多
+  </button>
+</nav>
+
+<!-- Add / Edit Transaction Modal -->
+<div class="modal" id="addModal">
+  <div class="modal-content">
+    <h2 id="txModalTitle" style="margin-bottom:16px">新增交易</h2>
+    <div class="form-group">
+      <label for="txType">類型</label>
+      <select id="txType">
+        <option value="expense">支出</option>
+        <option value="income">收入</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="txAmount">金額 (HKD)</label>
+      <input type="number" id="txAmount" placeholder="0.00" step="0.01" min="0.01" inputmode="decimal">
+    </div>
+    <div class="form-group">
+      <label for="txCategory">分類</label>
+      <select id="txCategory"></select>
+    </div>
+    <div class="form-group">
+      <label for="txNote">備註</label>
+      <input type="text" id="txNote" placeholder="可選">
+    </div>
+    <div class="form-group">
+      <label for="txDate">日期</label>
+      <input type="date" id="txDate">
+    </div>
+    <button type="button" class="btn" id="saveTxBtn">儲存</button>
+    <button type="button" class="btn danger" id="txDeleteBtn" hidden>刪除交易</button>
+    <button type="button" class="btn secondary" onclick="closeModal('addModal')">取消</button>
+  </div>
+</div>
+
+<!-- Add / Edit Goal Modal -->
+<div class="modal" id="goalModal">
+  <div class="modal-content">
+    <h2 id="goalModalTitle" style="margin-bottom:16px">新增儲蓄目標</h2>
+    <div class="form-group">
+      <label for="goalName">目標名稱</label>
+      <input type="text" id="goalName" placeholder="例如：旅行基金">
+    </div>
+    <div class="form-group">
+      <label for="goalTarget">目標金額</label>
+      <input type="number" id="goalTarget" placeholder="0" step="0.01" min="0.01" inputmode="decimal">
+    </div>
+    <div class="form-group">
+      <label for="goalCurrent">目前已儲</label>
+      <input type="number" id="goalCurrent" placeholder="0" value="0" step="0.01" min="0" inputmode="decimal">
+    </div>
+    <button type="button" class="btn" id="saveGoalBtn">儲存</button>
+    <button type="button" class="btn danger" id="goalDeleteBtn" hidden>刪除目標</button>
+    <button type="button" class="btn secondary" onclick="closeModal('goalModal')">取消</button>
+  </div>
+</div>
+
+<!-- Confirm a transaction from #add= deep link -->
+<div class="modal" id="confirmAddModal">
+  <div class="modal-content">
+    <h2 style="margin-bottom:16px">確認入帳</h2>
+    <div id="confirmAddBody" class="confirm-add-details"></div>
+    <button type="button" class="btn" id="confirmAddBtn">確認入帳</button>
+    <button type="button" class="btn secondary" id="cancelAddBtn">取消</button>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
