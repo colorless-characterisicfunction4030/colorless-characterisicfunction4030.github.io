@@ -5,6 +5,7 @@
   --accent: #3e6d59;
   --amber: #e39b3a;
   --danger: #c45c4a;
+  --transfer: #8aa4b8;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: var(--bg); }
@@ -69,6 +70,7 @@ header {
 .amount { font-weight: bold; font-size: 1.1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .income { color: #7dcea0; }
 .expense { color: var(--danger); }
+.transfer { color: var(--transfer); }
 .progress-bar {
   height: 8px;
   background: #333;
@@ -370,3 +372,9 @@ input, select, textarea {
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+.tx-type-hint {
+  margin: 8px 0 0;
+  opacity: 0.85;
+}
+.tx-type-hint[hidden] { display: none; }

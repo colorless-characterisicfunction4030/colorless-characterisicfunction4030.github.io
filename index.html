@@ -46,6 +46,7 @@
           <option value="all">全部類型</option>
           <option value="expense">支出</option>
           <option value="income">收入</option>
+          <option value="transfer">轉帳</option>
         </select>
         <select id="filterCategory" aria-label="分類"></select>
       </div>
@@ -131,7 +132,9 @@
       <select id="txType">
         <option value="expense">支出</option>
         <option value="income">收入</option>
+        <option value="transfer">轉帳</option>
       </select>
+      <p class="hint tx-type-hint" id="txTypeHint" hidden>轉帳只作紀錄，唔會計入開支、收入或預算。</p>
     </div>
     <div class="form-group">
       <label for="txAmount">金額 (HKD)</label>

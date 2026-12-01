@@ -2,7 +2,9 @@ const STORAGE_KEY = 'financeApp_v1';
 
 const EXPENSE_CATS = ['飲食', '交通', '購物', '娛樂', '帳單', '醫療', '其他'];
 const INCOME_CATS = ['薪金', '兼職', '其他收入'];
-const ALL_CATS = [...EXPENSE_CATS, ...INCOME_CATS];
+const TRANSFER_CATS = ['現金（櫃員機攞現）', '八達通', '還卡', '戶口轉帳'];
+const ALL_CATS = [...EXPENSE_CATS, ...INCOME_CATS, ...TRANSFER_CATS];
+const TX_TYPES = ['expense', 'income', 'transfer'];
 
 let data = emptyData();
 let editingTxId = null;
@@ -84,10 +86,42 @@ function formatMoney(amount) {
   return '$' + abs;
 }
 
+function isTxType(value) {
+  return TX_TYPES.includes(value);
+}
+
+function normalizeType(value) {
+  return isTxType(value) ? value : 'expense';
+}
+
+function typeLabel(type) {
+  if (type === 'income') return '收入';
+  if (type === 'transfer') return '轉帳';
+  return '支出';
+}
+
+function typeClass(type) {
+  if (type === 'income') return 'income';
+  if (type === 'transfer') return 'transfer';
+  return 'expense';
+}
+
+function categoriesForType(type) {
+  if (type === 'income') return INCOME_CATS;
+  if (type === 'transfer') return TRANSFER_CATS;
+  return EXPENSE_CATS;
+}
+
 function signedMoney(amount, type) {
   if (type === 'expense' || (type === 'auto' && amount < 0)) return '-' + formatMoney(amount);
   if (type === 'income' || (type === 'auto' && amount > 0)) return '+' + formatMoney(amount);
   return formatMoney(amount);
+}
+
+function updateTxTypeHint(type) {
+  const hint = document.getElementById('txTypeHint');
+  if (!hint) return;
+  hint.hidden = normalizeType(type) !== 'transfer';
 }
 
 function formatDate(dateStr) {
@@ -168,7 +202,7 @@ function monthTotals(monthKey) {
     if (tx.type === 'expense') {
       expense += amt;
       byCategory[tx.category] = (byCategory[tx.category] || 0) + amt;
-    } else {
+    } else if (tx.type === 'income') {
       income += amt;
     }
   });
@@ -362,7 +396,7 @@ function renderTransactions() {
         <div class="cat">${escapeHtml(tx.category)}${tx.source === 'assistant' ? '<span class="source-tag">助手</span>' : ''}</div>
         <div class="note">${escapeHtml(tx.note || '無備註')} · ${escapeHtml(formatDate(tx.date))}</div>
       </div>
-      <div class="amount ${tx.type === 'income' ? 'income' : 'expense'}">${signedMoney(tx.amount, tx.type)} <span class="note" style="font-weight:normal;font-size:0.75rem">${tx.type === 'income' ? '收入' : '支出'}</span></div>
+      <div class="amount ${typeClass(tx.type)}">${signedMoney(tx.amount, tx.type)} <span class="note" style="font-weight:normal;font-size:0.75rem">${typeLabel(tx.type)}</span></div>
     </button>
   `).join('');
   list.querySelectorAll('.tx-item').forEach((el) => {
@@ -518,7 +552,7 @@ function saveBudget() {
 
 function populateCategories(type, selected, keepUnknown = false) {
   const select = document.getElementById('txCategory');
-  const base = type === 'income' ? INCOME_CATS : EXPENSE_CATS;
+  const base = categoriesForType(normalizeType(type));
   const list = (keepUnknown && selected && !base.includes(selected)) ? [selected, ...base] : [...base];
   const chosen = list.includes(selected) ? selected : list[0];
   select.innerHTML = list.map((c) =>
@@ -546,6 +580,7 @@ function openAddModal() {
   document.getElementById('txNote').value = '';
   document.getElementById('txDate').value = toDateInput(new Date());
   populateCategories('expense');
+  updateTxTypeHint('expense');
   document.getElementById('addModal').classList.add('show');
   setTimeout(() => document.getElementById('txAmount').focus(), 50);
 }
@@ -556,11 +591,13 @@ function openEditTransaction(id) {
   editingTxId = tx.id;
   document.getElementById('txModalTitle').textContent = '編輯交易';
   document.getElementById('txDeleteBtn').hidden = false;
-  document.getElementById('txType').value = tx.type === 'income' ? 'income' : 'expense';
+  const typ = normalizeType(tx.type);
+  document.getElementById('txType').value = typ;
   document.getElementById('txAmount').value = tx.amount;
   document.getElementById('txNote').value = tx.note || '';
   document.getElementById('txDate').value = tx.date || toDateInput(new Date());
-  populateCategories(tx.type === 'income' ? 'income' : 'expense', tx.category, true);
+  populateCategories(typ, tx.category, true);
+  updateTxTypeHint(typ);
   document.getElementById('addModal').classList.add('show');
 }
 
@@ -608,7 +645,7 @@ function saveTransaction() {
     return;
   }
   const payload = {
-    type: document.getElementById('txType').value === 'income' ? 'income' : 'expense',
+    type: normalizeType(document.getElementById('txType').value),
     amount,
     category,
     note: document.getElementById('txNote').value.trim(),
@@ -716,7 +753,7 @@ function exportCsv() {
     .sort((a, b) => String(a.date).localeCompare(String(b.date)))
     .map((tx) => [
       tx.date,
-      tx.type === 'income' ? '收入' : '支出',
+      typeLabel(tx.type),
       tx.category,
       Number(tx.amount).toFixed(2),
       tx.note || ''
@@ -735,7 +772,7 @@ function isValidIncomingTx(tx) {
   if (tx.id === undefined || tx.id === null || String(tx.id) === '') return false;
   const amount = Number(tx.amount);
   if (!isFinite(amount) || amount <= 0) return false;
-  if (tx.type !== 'expense' && tx.type !== 'income') return false;
+  if (!isTxType(tx.type)) return false;
   if (!tx.category || !String(tx.category).trim()) return false;
   if (!isIsoDate(tx.date)) return false;
   return true;
@@ -757,7 +794,7 @@ function isIsoDate(value) {
 function sanitizeTx(tx, fallbackId) {
   const out = {
     id: (tx.id === undefined || tx.id === null || String(tx.id) === '') ? fallbackId : tx.id,
-    type: tx.type === 'income' ? 'income' : 'expense',
+    type: normalizeType(tx.type),
     amount: Number(tx.amount),
     category: String(tx.category || '').trim(),
     note: String(tx.note || '').trim(),
@@ -855,7 +892,7 @@ function canConfirmAdd(tx) {
   if (!tx || typeof tx !== 'object') return false;
   const amount = Number(tx.amount);
   if (!isFinite(amount) || amount <= 0) return false;
-  if (tx.type !== 'expense' && tx.type !== 'income') return false;
+  if (!isTxType(tx.type)) return false;
   if (!tx.category || !String(tx.category).trim()) return false;
   if (!isIsoDate(tx.date)) return false;
   return true;
@@ -876,7 +913,7 @@ function openConfirmAddSheet(tx) {
   pendingAddTx = tx;
   const body = document.getElementById('confirmAddBody');
   const rows = [
-    ['類型', tx && tx.type === 'income' ? '收入' : (tx && tx.type === 'expense' ? '支出' : '（無效）')],
+    ['類型', (tx && isTxType(tx.type)) ? typeLabel(tx.type) : '（無效）'],
     ['金額', (isFinite(Number(tx && tx.amount)) && Number(tx.amount) > 0) ? formatMoney(tx.amount) : '（無效）'],
     ['分類', (tx && tx.category) ? String(tx.category) : '（未有）'],
     ['備註', (tx && tx.note) ? String(tx.note) : '無'],
@@ -977,6 +1014,7 @@ function importFromFile(file) {
 function bindEvents() {
   document.getElementById('txType').addEventListener('change', (ev) => {
     populateCategories(ev.target.value);
+    updateTxTypeHint(ev.target.value);
   });
   document.getElementById('saveTxBtn').addEventListener('click', saveTransaction);
   document.getElementById('txDeleteBtn').addEventListener('click', deleteTransaction);
