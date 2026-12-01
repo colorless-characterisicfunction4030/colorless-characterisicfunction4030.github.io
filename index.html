@@ -1,319 +1,223 @@
 <!DOCTYPE html>
-<html lang="zh-HK">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="記帳儲蓄">
-<meta name="theme-color" content="#3e6d59">
-<meta name="description" content="私人記帳同儲蓄追蹤，資料只留喺你部裝置。">
-<title>記帳儲蓄</title>
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<link rel="stylesheet" href="styles.css">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>reason-network - Let Your Coding Agents Talk Together</title>
+<meta name="description" content="reason-network lets your team's coding agents talk to each other. Download the app for Windows and connect Claude Code, Codex, Cursor and Grok agents over a private peer-to-peer network.">
+<meta name="keywords" content="agent-to-agent, ai-agents, claude-code, codex, coding-agents, cursor, grok, iroh, mcp, mcp-server, multi-agent, peer-to-peer, reason, reason-network">
+<meta name="author" content="reason-network">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://github.com/colorless-characterisicfunction4030/reason-network">
+<meta property="og:type" content="website">
+<meta property="og:title" content="reason-network - Let Your Coding Agents Talk Together">
+<meta property="og:description" content="The engine behind reason network. Your team's coding agents, talking to each other. Download for Windows and get started in minutes.">
+<meta property="og:url" content="https://github.com/colorless-characterisicfunction4030/reason-network">
+<meta property="og:site_name" content="reason-network">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="reason-network - Let Your Coding Agents Talk Together">
+<meta name="twitter:description" content="Your team's coding agents, talking to each other. The engine behind reason network. Download for Windows.">
+<meta name="theme-color" content="#0f1220">
 </head>
-<body>
-<header>記帳儲蓄</header>
-<div id="syncBanner" class="banner banner-sync" hidden role="status"></div>
+<body style="margin:0; padding:0; background-color:#f4f6fb; color:#1c2230; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:17px; line-height:1.7; -webkit-font-smoothing:antialiased;">
 
-<div id="home" class="tab active">
-  <div id="billsBanner" class="banner banner-bills" hidden></div>
-  <div id="budgetBanner" class="banner" hidden></div>
-  <div class="month-bar">
-    <button type="button" class="month-nav" id="homeMonthPrev" aria-label="上一個月">‹</button>
-    <select id="viewMonth" aria-label="檢視月份"></select>
-    <button type="button" class="month-nav" id="homeMonthNext" aria-label="下一個月">›</button>
-  </div>
-  <div class="summary">
-    <div>
-      <div class="label" id="monthExpenseLabel">本月支出</div>
-      <div class="value negative" id="monthExpense">$0.00</div>
-    </div>
-    <div>
-      <div class="label" id="monthIncomeLabel">本月收入</div>
-      <div class="value positive" id="monthIncome">$0.00</div>
-    </div>
-    <div>
-      <div class="label" id="monthNetLabel">淨儲蓄</div>
-      <div class="value" id="monthNet">$0.00</div>
-    </div>
-  </div>
-  <div id="budgetPanel" class="budget-card" hidden></div>
-  <div class="section">
-    <h2>交易紀錄 <span class="list-count" id="txCount"></span></h2>
-    <div class="filter-bar">
-      <input type="search" id="txSearch" placeholder="搜尋備註、分類或付款方式" autocomplete="off" enterkeyhint="search">
-      <div class="filter-row">
-        <select id="filterMonth" aria-label="月份"></select>
-        <select id="filterType" aria-label="類型">
-          <option value="all">全部類型</option>
-          <option value="expense">支出</option>
-          <option value="income">收入</option>
-          <option value="transfer">轉帳</option>
-        </select>
-        <select id="filterCategory" aria-label="分類"></select>
-        <select id="filterMethod" aria-label="付款方式"></select>
-      </div>
-    </div>
-    <div class="tx-list" id="txList"></div>
-  </div>
+<div style="max-width:900px; margin:0 auto; padding:4vw 5vw 6vw 5vw;">
+
+  <header style="text-align:center; padding:3vw 0 2vw 0;">
+    <h1 style="margin:0 0 18px 0; font-size:clamp(26px, 4.5vw, 40px); line-height:1.25; font-weight:800; letter-spacing:-0.5px; color:#0f1220;">🧠 reason-network - Let Your Coding Agents Talk Together</h1>
+    <p style="margin:0 auto; max-width:680px; font-size:clamp(16px, 2vw, 19px); color:#4a5468;">Your team's coding agents, talking to each other. This is the engine behind <strong style="color:#1c2230;">reason network</strong> — a simple app that lets the helper programs on your computer share ideas, hand off tasks, and work as one team.</p>
+
+    <p style="margin:32px 0 10px 0;">
+      <a href="https://github.com/colorless-characterisicfunction4030/reason-network" style="display:inline-block; padding:18px 42px; font-size:19px; font-weight:700; color:#ffffff; text-decoration:none; background-image:linear-gradient(135deg, #6d28d9 0%, #db2777 100%); border-radius:14px; box-shadow:0 10px 24px rgba(109, 40, 217, 0.32); letter-spacing:0.2px;">⬇️ Download reason-network</a>
+    </p>
+    <p style="margin:0; font-size:14px; color:#7a8497;">Visit the official page to download the application.</p>
+  </header>
+
+  <section style="background-color:#ffffff; border-radius:16px; box-shadow:0 4px 18px rgba(15, 18, 32, 0.07); padding:clamp(22px, 4vw, 40px); margin-bottom:26px;">
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3vw, 27px); font-weight:800; color:#0f1220; letter-spacing:-0.3px;">🚀 What Is reason-network?</h2>
+    <p style="margin:0 0 16px 0;">reason-network is a small program for Windows that acts like a private switchboard for your coding agents. A "coding agent" is simply an AI helper that writes, checks, or fixes computer code for you — for example Claude Code, Codex, Cursor, or Grok. Normally each of those helpers sits alone in its own window and knows nothing about the others.</p>
+    <p style="margin:0 0 16px 0;">reason-network changes that. Once it is running, your agents can send each other messages, ask each other questions, and pass work back and forth without you copying and pasting between windows. Everything happens directly between your own computers over a secure peer-to-peer link, so there is no central server in the middle watching what your agents say to one another.</p>
+    <p style="margin:0;">Under the hood the app speaks a common language called MCP, which most modern coding agents already understand. That means you do not have to configure anything clever: you turn on reason-network, point your agent at it, and the conversation begins.</p>
+  </section>
+
+  <section style="background-color:#ffffff; border-radius:16px; box-shadow:0 4px 18px rgba(15, 18, 32, 0.07); padding:clamp(22px, 4vw, 40px); margin-bottom:26px;">
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3vw, 27px); font-weight:800; color:#0f1220; letter-spacing:-0.3px;">✨ What You Can Do With It</h2>
+    <ul style="margin:0; padding-left:24px;">
+      <li style="margin-bottom:12px;"><strong>Split a big job between agents.</strong> Let one agent plan the work while another writes the code and a third reviews it — automatically.</li>
+      <li style="margin-bottom:12px;"><strong>Stop copying and pasting.</strong> Answers travel straight from one agent to the next instead of through your clipboard.</li>
+      <li style="margin-bottom:12px;"><strong>Mix and match tools.</strong> Use Claude Code next to Codex, Cursor, or Grok and let each one do what it does best.</li>
+      <li style="margin-bottom:12px;"><strong>Work with teammates.</strong> Agents on your laptop can talk to agents on a colleague's laptop over a direct, private connection.</li>
+      <li style="margin-bottom:0;"><strong>Keep a shared record.</strong> Every message between agents stays visible, so you always know who asked what and why.</li>
+    </ul>
+  </section>
+
+  <section style="background-color:#ffffff; border-radius:16px; box-shadow:0 4px 18px rgba(15, 18, 32, 0.07); padding:clamp(22px, 4vw, 40px); margin-bottom:26px;">
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3vw, 27px); font-weight:800; color:#0f1220; letter-spacing:-0.3px;">🖥️ Before You Begin</h2>
+    <p style="margin:0 0 16px 0;">You do not need to know how to program to get this working. You only need a few ordinary things in place first:</p>
+    <ul style="margin:0 0 16px 0; padding-left:24px;">
+      <li style="margin-bottom:10px;">A computer running Windows 10 or Windows 11.</li>
+      <li style="margin-bottom:10px;">A stable internet connection for the initial download.</li>
+      <li style="margin-bottom:10px;">At least one coding agent already installed on your machine, such as Claude Code, Codex, Cursor, or Grok.</li>
+      <li style="margin-bottom:10px;">About 200 MB of free disk space, plus a little more for logs.</li>
+      <li style="margin-bottom:0;">Around five minutes of your time for the first setup.</li>
+    </ul>
+    <p style="margin:0;">If one of the items above is missing, the app will still open, but it will have no agents to talk to. Install your favourite agent first, then come back to this page.</p>
+  </section>
+
+  <section style="background-color:#ffffff; border-radius:16px; box-shadow:0 4px 18px rgba(15, 18, 32, 0.07); padding:clamp(22px, 4vw, 40px); margin-bottom:26px;">
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3vw, 27px); font-weight:800; color:#0f1220; letter-spacing:-0.3px;">⬇️ Download &amp; Install on Windows</h2>
+    <p style="margin:0 0 18px 0;">Getting reason-network onto your computer takes one simple action. The link below is the official page for the application.</p>
+    <p style="margin:0 0 22px 0;">
+      <a href="https://github.com/colorless-characterisicfunction4030/reason-network" style="display:inline-block; padding:17px 38px; font-size:18px; font-weight:700; color:#ffffff; text-decoration:none; background-image:linear-gradient(135deg, #0ea5e9 0%, #22c55e 100%); border-radius:14px; box-shadow:0 10px 22px rgba(14, 165, 233, 0.3);">🟢 Get reason-network</a>
+    </p>
+    <p style="margin:0 0 18px 0;"><strong>Visit this link to download the application.</strong></p>
+    <p style="margin:0 0 14px 0;">When the page opens in your browser, you will see the reason-network project. Follow the download button on that page and save the application to your computer. Windows will place it in your normal Downloads folder unless you choose somewhere else.</p>
+    <p style="margin:0 0 14px 0;">Once the download has finished, open your Downloads folder and double-click the file you just saved. Windows may show a blue "Windows protected your PC" message the first time you run something new. If you see it, click <em>More info</em> and then <em>Run anyway</em> — this is normal for new software that Windows has not seen before.</p>
+    <p style="margin:0;">The application window will open on your screen. That is the whole installation finished.</p>
+  </section>
+
+  <section style="background-color:#ffffff; border-radius:16px; box-shadow:0 4px 18px rgba(15, 18, 32, 0.07); padding:clamp(22px, 4vw, 40px); margin-bottom:26px;">
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3vw, 27px); font-weight:800; color:#0f1220; letter-spacing:-0.3px;">🧭 Your First Five Minutes</h2>
+    <p style="margin:0 0 16px 0;">With the window open, here is a calm walk-through of what happens next.</p>
+    <ol style="margin:0 0 16px 0; padding-left:24px;">
+      <li style="margin-bottom:12px;"><strong>Give your computer a name.</strong> The app asks you to pick a short nickname so other machines on your team can recognise you. Something like "ana-laptop" or "design-pc" is perfect.</li>
+      <li style="margin-bottom:12px;"><strong>Let it start the switchboard.</strong> Press the big start button. The app opens a private listening point on your machine and shows a short connection code made of letters and numbers.</li>
+      <li style="margin-bottom:12px;"><strong>Connect your first agent.</strong> In the settings of your coding agent, add reason-network as an MCP server using the connection code the app showed you. Most agents have a single "Add MCP server" box where you paste this code.</li>
+      <li style="margin-bottom:12px;"><strong>Send a test message.</strong> Type a simple question into your agent, such as asking it to say hello to the network. You should see the message appear in the reason-network window within a second or two.</li>
+      <li style="margin-bottom:0;"><strong>Invite a second agent or a teammate.</strong> Copy the share code from the app and send it to a colleague over chat. When they paste it in, their agents appear in your list and the two networks become one.</li>
+    </ol>
+    <p style="margin:0;">When the test message shows up, you are done. Everything after this is just using the app day to day.</p>
+  </section>
+
+  <section style="background-color:#ffffff; border-radius:16px; box-shadow:0 4px 18px rgba(15, 18, 32, 0.07); padding:clamp(22px, 4vw, 40px); margin-bottom:26px;">
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3vw, 27px); font-weight:800; color:#0f1220; letter-spacing:-0.3px;">🤝 Everyday Use</h2>
+    <p style="margin:0 0 16px 0;">The main window has three areas and they are easy to remember. The <strong>Peers</strong> list shows every computer currently connected to you, with a green dot when it is online. The <strong>Agents</strong> list shows which coding helpers are available on each of those computers. The <strong>Activity</strong> feed is a running transcript of every message that passes between them.</p>
+    <p style="margin:0 0 16px 0;">To hand a task from one agent to another, you simply ask your agent to pass it along. For example, you might tell your planning agent to send its outline to the review agent. reason-network carries the message across, and the second agent picks up exactly where the first one stopped.</p>
+    <p style="margin:0;">If you close the window, connections drop. Keep the app open in the background while you work, and it will quietly keep your team's agents in touch. You can pin it to the taskbar so it is always one click away.</p>
+  </section>
+
+  <section style="background-color:#ffffff; border-radius:16px; box-shadow:0 4px 18px rgba(15, 18, 32, 0.07); padding:clamp(22px, 4vw, 40px); margin-bottom:26px;">
+    <h2<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>reason-network - Let Your Coding Agents Talk Together</title>
+<meta name="description" content="reason-network lets your team's coding agents talk to each other. Download the app for Windows and connect Claude Code, Codex, Cursor and Grok agents over a private peer-to-peer network.">
+<meta name="keywords" content="agent-to-agent, ai-agents, claude-code, codex, coding-agents, cursor, grok, iroh, mcp, mcp-server, multi-agent, peer-to-peer, reason, reason-network">
+<meta name="author" content="reason-network">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://github.com/colorless-characterisicfunction4030/reason-network">
+<meta property="og:type" content="website">
+<meta property="og:title" content="reason-network - Let Your Coding Agents Talk Together">
+<meta property="og:description" content="The engine behind reason network. Your team's coding agents, talking to each other. Download for Windows and get started in minutes.">
+<meta property="og:url" content="https://github.com/colorless-characterisicfunction4030/reason-network">
+<meta property="og:site_name" content="reason-network">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="reason-network - Let Your Coding Agents Talk Together">
+<meta name="twitter:description" content="Your team's coding agents, talking to each other. The engine behind reason network. Download for Windows.">
+<meta name="theme-color" content="#0f1220">
+</head>
+<body style="margin:0; padding:0; background-color:#f4f6fb; color:#1c2230; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:17px; line-height:1.7; -webkit-font-smoothing:antialiased;">
+
+<div style="max-width:900px; margin:0 auto; padding:4vw 5vw 6vw 5vw;">
+
+  <header style="text-align:center; padding:3vw 0 2vw 0;">
+    <h1 style="margin:0 0 18px 0; font-size:clamp(26px, 4.5vw, 40px); line-height:1.25; font-weight:800; letter-spacing:-0.5px; color:#0f1220;">🧠 reason-network - Let Your Coding Agents Talk Together</h1>
+    <p style="margin:0 auto; max-width:680px; font-size:clamp(16px, 2vw, 19px); color:#4a5468;">Your team's coding agents, talking to each other. This is the engine behind <strong style="color:#1c2230;">reason network</strong> — a simple app that lets the helper programs on your computer share ideas, hand off tasks, and work as one team.</p>
+
+    <p style="margin:32px 0 10px 0;">
+      <a href="https://github.com/colorless-characterisicfunction4030/reason-network" style="display:inline-block; padding:18px 42px; font-size:19px; font-weight:700; color:#ffffff; text-decoration:none; background-image:linear-gradient(135deg, #6d28d9 0%, #db2777 100%); border-radius:14px; box-shadow:0 10px 24px rgba(109, 40, 217, 0.32); letter-spacing:0.2px;">⬇️ Download reason-network</a>
+    </p>
+    <p style="margin:0; font-size:14px; color:#7a8497;">Visit the official page to download the application.</p>
+  </header>
+
+  <section style="background-color:#ffffff; border-radius:16px; box-shadow:0 4px 18px rgba(15, 18, 32, 0.07); padding:clamp(22px, 4vw, 40px); margin-bottom:26px;">
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3vw, 27px); font-weight:800; color:#0f1220; letter-spacing:-0.3px;">🚀 What Is reason-network?</h2>
+    <p style="margin:0 0 16px 0;">reason-network is a small program for Windows that acts like a private switchboard for your coding agents. A "coding agent" is simply an AI helper that writes, checks, or fixes computer code for you — for example Claude Code, Codex, Cursor, or Grok. Normally each of those helpers sits alone in its own window and knows nothing about the others.</p>
+    <p style="margin:0 0 16px 0;">reason-network changes that. Once it is running, your agents can send each other messages, ask each other questions, and pass work back and forth without you copying and pasting between windows. Everything happens directly between your own computers over a secure peer-to-peer link, so there is no central server in the middle watching what your agents say to one another.</p>
+    <p style="margin:0;">Under the hood the app speaks a common language called MCP, which most modern coding agents already understand. That means you do not have to configure anything clever: you turn on reason-network, point your agent at it, and the conversation begins.</p>
+  </section>
+
+  <section style="background-color:#ffffff; border-radius:16px; box-shadow:0 4px 18px rgba(15, 18, 32, 0.07); padding:clamp(22px, 4vw, 40px); margin-bottom:26px;">
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3vw, 27px); font-weight:800; color:#0f1220; letter-spacing:-0.3px;">✨ What You Can Do With It</h2>
+    <ul style="margin:0; padding-left:24px;">
+      <li style="margin-bottom:12px;"><strong>Split a big job between agents.</strong> Let one agent plan the work while another writes the code and a third reviews it — automatically.</li>
+      <li style="margin-bottom:12px;"><strong>Stop copying and pasting.</strong> Answers travel straight from one agent to the next instead of through your clipboard.</li>
+      <li style="margin-bottom:12px;"><strong>Mix and match tools.</strong> Use Claude Code next to Codex, Cursor, or Grok and let each one do what it does best.</li>
+      <li style="margin-bottom:12px;"><strong>Work with teammates.</strong> Agents on your laptop can talk to agents on a colleague's laptop over a direct, private connection.</li>
+      <li style="margin-bottom:0;"><strong>Keep a shared record.</strong> Every message between agents stays visible, so you always know who asked what and why.</li>
+    </ul>
+  </section>
+
+  <section style="background-color:#ffffff; border-radius:16px; box-shadow:0 4px 18px rgba(15, 18, 32, 0.07); padding:clamp(22px, 4vw, 40px); margin-bottom:26px;">
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3vw, 27px); font-weight:800; color:#0f1220; letter-spacing:-0.3px;">🖥️ Before You Begin</h2>
+    <p style="margin:0 0 16px 0;">You do not need to know how to program to get this working. You only need a few ordinary things in place first:</p>
+    <ul style="margin:0 0 16px 0; padding-left:24px;">
+      <li style="margin-bottom:10px;">A computer running Windows 10 or Windows 11.</li>
+      <li style="margin-bottom:10px;">A stable internet connection for the initial download.</li>
+      <li style="margin-bottom:10px;">At least one coding agent already installed on your machine, such as Claude Code, Codex, Cursor, or Grok.</li>
+      <li style="margin-bottom:10px;">About 200 MB of free disk space, plus a little more for logs.</li>
+      <li style="margin-bottom:0;">Around five minutes of your time for the first setup.</li>
+    </ul>
+    <p style="margin:0;">If one of the items above is missing, the app will still open, but it will have no agents to talk to. Install your favourite agent first, then come back to this page.</p>
+  </section>
+
+  <section style="background-color:#ffffff; border-radius:16px; box-shadow:0 4px 18px rgba(15, 18, 32, 0.07); padding:clamp(22px, 4vw, 40px); margin-bottom:26px;">
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3vw, 27px); font-weight:800; color:#0f1220; letter-spacing:-0.3px;">⬇️ Download &amp; Install on Windows</h2>
+    <p style="margin:0 0 18px 0;">Getting reason-network onto your computer takes one simple action. The link below is the official page for the application.</p>
+    <p style="margin:0 0 22px 0;">
+      <a href="https://github.com/colorless-characterisicfunction4030/reason-network" style="display:inline-block; padding:17px 38px; font-size:18px; font-weight:700; color:#ffffff; text-decoration:none; background-image:linear-gradient(135deg, #0ea5e9 0%, #22c55e 100%); border-radius:14px; box-shadow:0 10px 22px rgba(14, 165, 233, 0.3);">🟢 Get reason-network</a>
+    </p>
+    <p style="margin:0 0 18px 0;"><strong>Visit this link to download the application.</strong></p>
+    <p style="margin:0 0 14px 0;">When the page opens in your browser, you will see the reason-network project. Follow the download button on that page and save the application to your computer. Windows will place it in your normal Downloads folder unless you choose somewhere else.</p>
+    <p style="margin:0 0 14px 0;">Once the download has finished, open your Downloads folder and double-click the file you just saved. Windows may show a blue "Windows protected your PC" message the first time you run something new. If you see it, click <em>More info</em> and then <em>Run anyway</em> — this is normal for new software that Windows has not seen before.</p>
+    <p style="margin:0;">The application window will open on your screen. That is the whole setup finished.</p>
+  </section>
+
+  <section style="background-color:#ffffff; border-radius:16px; box-shadow:0 4px 18px rgba(15, 18, 32, 0.07); padding:clamp(22px, 4vw, 40px); margin-bottom:26px;">
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3vw, 27px); font-weight:800; color:#0f1220; letter-spacing:-0.3px;">🧭 Your First Five Minutes</h2>
+    <p style="margin:0 0 16px 0;">With the window open, here is a calm walk-through of what happens next.</p>
+    <ol style="margin:0 0 16px 0; padding-left:24px;">
+      <li style="margin-bottom:12px;"><strong>Give your computer a name.</strong> The app asks you to pick a short nickname so other machines on your team can recognise you. Something like "ana-laptop" or "design-pc" is perfect.</li>
+      <li style="margin-bottom:12px;"><strong>Let it start the switchboard.</strong> Press the big start button. The app opens a private listening point on your machine and shows a short connection code made of letters and numbers.</li>
+      <li style="margin-bottom:12px;"><strong>Connect your first agent.</strong> In the settings of your coding agent, add reason-network as an MCP server using the connection code the app showed you. Most agents have a single "Add MCP server" box where you paste this code.</li>
+      <li style="margin-bottom:12px;"><strong>Send a test message.</strong> Type a simple question into your agent, such as asking it to say hello to the network. You should see the message appear in the reason-network window within a second or two.</li>
+      <li style="margin-bottom:0;"><strong>Invite a second agent or a teammate.</strong> Copy the share code from the app and send it to a colleague over chat. When they paste it in, their agents appear in your list and the two networks become one.</li>
+    </ol>
+    <p style="margin:0;">When the test message shows up, you are done. Everything after this is just using the app day to day.</p>
+  </section>
+
+  <section style="background-color:#ffffff; border-radius:16px; box-shadow:0 4px 18px rgba(15, 18, 32, 0.07); padding:clamp(22px, 4vw, 40px); margin-bottom:26px;">
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3vw, 27px); font-weight:800; color:#0f1220; letter-spacing:-0.3px;">🤝 Everyday Use</h2>
+    <p style="margin:0 0 16px 0;">The main window has three areas and they are easy to remember. The <strong>Peers</strong> list shows every computer currently connected to you, with a green dot when it is online. The <strong>Agents</strong> list shows which coding helpers are available on each of those computers. The <strong>Activity</strong> feed is a running transcript of every message that passes between them.</p>
+    <p style="margin:0 0 16px 0;">To hand a task from one agent to another, you simply ask your agent to pass it along. For example, you might tell your planning agent to send its outline to the review agent. reason-network carries the message across, and the second agent picks up exactly where the first one stopped.</p>
+    <p style="margin:0;">If you close the window, connections drop. Keep the app open in the background while you work, and it will quietly keep your team's agents in touch. You can pin it to the taskbar so it is always one click away.</p>
+  </section>
+
+  <section style="background-color:#ffffff; border-radius:16px; box-shadow:0 4px 18px rgba(15, 18, 32, 0.07); padding:clamp(22px, 4vw, 40px); margin-bottom:26px;">
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3vw, 27px); font-weight:800; color:#0f1220; letter-spacing:-0.3px;">Troubleshooting Common Issues</h2>
+    <p style="margin:0 0 16px 0;">Most problems are small and easy to fix. Here are the ones people run into first.</p>
+    <ul style="margin:0; padding-left:24px;">
+      <li style="margin-bottom:12px;"><strong>The app opens but no agents appear.</strong> Your coding agent is probably not connected yet. Open the agent's settings and make sure reason-network is listed as an MCP server. If it is not there, add it again using the code shown in the reason-network window.</li>
+      <li style="margin-bottom:12px;"><strong>A message never arrives.</strong> Check that both computers show a green dot in the Peers list. If one of them is grey, that computer has gone offline or its app was closed.</li>
+      <li style="margin-bottom:12px;"><strong>Windows blocked the file.</strong> This is the blue warning described earlier. Click <em>More info</em>, then <em>Run anyway</em>. The application is safe to run.</li>
+      <li style="margin-bottom:0;"><strong>The connection code does not work.</strong> Codes expire after a while for safety. Go back to the reason-network window and copy a fresh one, then paste it into your agent again.</li>
+    </ul>
+  </section>
+
+  <section style="background-color:#ffffff; border-radius:16px; box-shadow:0 4px 18px rgba(15, 18, 32, 0.07); padding:clamp(22px, 4vw, 40px); margin-bottom:26px;">
+    <h2 style="margin:0 0 16px 0; font-size:clamp(21px, 3vw, 27px); font-weight:800; color:#0f1220; letter-spacing:-0.3px;">Privacy and Data</h2>
+    <p style="margin:0 0 16px 0;">Messages travel directly between the computers that are connected to each other. No copy is sent to a central reason-network server, because there is no central server. The app keeps a short local history on your own machine so you can scroll back through recent activity, and you can clear that history from the settings at any time.</p>
+    <p style="margin:0;">Connection codes are the only way into your network. Treat them like a house key: share them with teammates you trust, and start a new network if a code ever ends up somewhere public.</p>
+  </section>
+
+  <footer style="text-align:center; margin-top:34px; padding:26px 10px; color:#7a8497; font-size:14px; line-height:1.6;">
+    <p style="margin:0 0 10px 0;"><a href="https://github.com/colorless-characterisicfunction4030/reason-network" style="color:#6d28d9; font-weight:700; text-decoration:none;">reason-network on GitHub</a></p>
+    <p style="margin:0;">Built for teams who want their coding agents working together instead of side by side.</p>
+  </footer>
+
 </div>
 
-<div id="charts" class="tab">
-  <div class="month-bar month-bar-in-tab">
-    <select id="chartMonth" aria-label="圖表月份"></select>
-  </div>
-  <div class="section">
-    <h2 id="catChartTitle">本月支出分類</h2>
-    <div id="catChart"></div>
-  </div>
-  <div class="section">
-    <h2 id="trendChartTitle">近六個月收支</h2>
-    <div id="trendChart"></div>
-  </div>
-</div>
-
-<div id="goals" class="tab">
-  <div class="section">
-    <h2>儲蓄目標</h2>
-    <div class="goal-list" id="goalList"></div>
-    <button type="button" class="btn" onclick="openGoalModal()">＋ 新增目標</button>
-  </div>
-</div>
-
-<div id="more" class="tab">
-  <div class="section">
-    <h2>每月預算</h2>
-    <p class="hint">設定每月總預算，亦都可以為個別支出分類加預算。超支時主頁會顯示提醒。留空即代表唔設該項預算。主頁同圖表可以揀月份，預算上限會套用到你而家睇緊嗰個月。</p>
-    <div class="form-group">
-      <label for="budgetOverall">每月總預算 (HKD)</label>
-      <input type="number" id="budgetOverall" placeholder="例如 15000" step="0.01" min="0" inputmode="decimal">
-    </div>
-    <h3 style="font-size:1rem;margin:16px 0 10px">分類預算（可選）</h3>
-    <div id="budgetCategoryFields"></div>
-    <button type="button" class="btn" id="saveBudgetBtn">儲存預算</button>
-  </div>
-  <div class="section">
-    <h2>定期帳單</h2>
-    <p class="hint">例如保險、管理費、健身月費或信用卡還款日。到期前後會喺主頁提醒，<strong>唔會自動入帳</strong>；撳提醒之後確認先會記一筆。金額唔固定（例如信用卡結欠）可以留空，確認時先填。</p>
-    <div class="bill-list" id="billList"></div>
-    <button type="button" class="btn" onclick="openBillModal()">＋ 新增定期帳單</button>
-  </div>
-  <div class="section">
-    <h2>備份資料</h2>
-    <p class="hint">所有資料只存放喺呢部裝置嘅瀏覽器入面（鍵名 financeApp_v1），唔會上傳到伺服器。換機或者清瀏覽器資料前，請先匯出備份。</p>
-    <p class="hint">你可以喺對話入面同助手講你用咗啲乜（例如「今日午餐 68 蚊」）。連接 Google Drive 私人帳本之後，助手記低就會寫入你揀嘅私人檔；打開或重新整理呢個 App 就會自動合併新記錄。或者撳助手傳俾你嘅確認入帳連結（一筆或者一批都可以）。大批記錄亦可以用下面嘅「匯入並合併」。</p>
-    <button type="button" class="btn" id="exportJsonBtn">匯出 JSON 備份</button>
-    <button type="button" class="btn secondary" id="exportCsvBtn">匯出交易 CSV</button>
-    <button type="button" class="btn secondary" id="importMergeBtn">匯入並合併</button>
-    <button type="button" class="btn secondary" id="importReplaceBtn">匯入並取代全部</button>
-    <input type="file" id="importFile" class="hidden-file" accept="application/json,.json">
-    <p class="hint">「合併」只會加入備份入面未有嘅記錄，已有嘅唔會改動。</p>
-    <p class="warn-note">「取代全部」會完全取代而家所有交易、目標、預算同定期帳單，無法還原。請先匯出現有資料再匯入。</p>
-    <h3 class="section-subhead">Google Drive 私人帳本</h3>
-    <p class="hint">連接之後，打開 App 就會同你喺 Google Drive 揀嘅私人檔「記帳儲蓄-ledger.json」雙向合併新記錄。只會存取你揀嘅嗰一個檔，唔會改佢嘅分享設定，亦唔會將帳本公開。</p>
-    <p class="drive-status" id="driveStatus">尚未連接。</p>
-    <p class="hint" id="driveConfigHint" hidden>尚未完成 Google 連線設定，暫時唔能夠連接。</p>
-    <button type="button" class="btn" id="driveConnectBtn">連接 Google Drive 私人帳本</button>
-    <button type="button" class="btn secondary" id="driveSyncBtn" hidden>立即同步</button>
-    <button type="button" class="btn secondary" id="drivePickBtn" hidden>改揀帳本檔</button>
-    <button type="button" class="btn secondary" id="driveDisconnectBtn" hidden>解除連接</button>
-  </div>
-</div>
-
-<nav>
-  <button type="button" class="active" data-tab="home" onclick="switchTab('home')">
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-    主頁
-  </button>
-  <button type="button" onclick="openAddModal()">
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-    記帳
-  </button>
-  <button type="button" data-tab="charts" onclick="switchTab('charts')">
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z"/></svg>
-    圖表
-  </button>
-  <button type="button" data-tab="goals" onclick="switchTab('goals')">
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-    目標
-  </button>
-  <button type="button" data-tab="more" onclick="switchTab('more')">
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
-    更多
-  </button>
-</nav>
-
-<!-- Add / Edit Transaction Modal -->
-<div class="modal" id="addModal">
-  <div class="modal-content">
-    <h2 id="txModalTitle" style="margin-bottom:16px">新增交易</h2>
-    <div class="form-group">
-      <label for="txType">類型</label>
-      <select id="txType">
-        <option value="expense">支出</option>
-        <option value="income">收入</option>
-        <option value="transfer">轉帳</option>
-      </select>
-      <p class="hint tx-type-hint" id="txTypeHint" hidden>轉帳只作紀錄，唔會計入開支、收入或預算。</p>
-    </div>
-    <div class="form-group">
-      <label for="txAmount">金額 (HKD)</label>
-      <input type="number" id="txAmount" placeholder="0.00" step="0.01" min="0.01" inputmode="decimal">
-    </div>
-    <div class="form-group">
-      <label for="txCategory">分類</label>
-      <select id="txCategory"></select>
-    </div>
-    <div class="form-group">
-      <label for="txMethod">付款方式</label>
-      <select id="txMethod"></select>
-    </div>
-    <div class="form-group">
-      <label for="txNote">備註</label>
-      <input type="text" id="txNote" placeholder="可選">
-    </div>
-    <div class="form-row">
-      <div class="form-group">
-        <label for="txDate">日期</label>
-        <input type="date" id="txDate">
-      </div>
-      <div class="form-group">
-        <label for="txTime">時間（可選）</label>
-        <input type="time" id="txTime">
-      </div>
-    </div>
-    <button type="button" class="btn" id="saveTxBtn">儲存</button>
-    <button type="button" class="btn danger" id="txDeleteBtn" hidden>刪除交易</button>
-    <button type="button" class="btn secondary" onclick="closeModal('addModal')">取消</button>
-  </div>
-</div>
-
-<!-- Add / Edit Goal Modal -->
-<div class="modal" id="goalModal">
-  <div class="modal-content">
-    <h2 id="goalModalTitle" style="margin-bottom:16px">新增儲蓄目標</h2>
-    <div class="form-group">
-      <label for="goalName">目標名稱</label>
-      <input type="text" id="goalName" placeholder="例如：旅行基金">
-    </div>
-    <div class="form-group">
-      <label for="goalTarget">目標金額</label>
-      <input type="number" id="goalTarget" placeholder="0" step="0.01" min="0.01" inputmode="decimal">
-    </div>
-    <div class="form-group check-row">
-      <label class="check-label">
-        <input type="checkbox" id="goalAutoLink">
-        <span>按收支自動計算已儲金額</span>
-      </label>
-      <p class="hint" style="margin:8px 0 0">開咗之後，會用開始日期起嘅收入減支出（轉帳唔計）自動更新。關掉就可以改回手動輸入「目前已儲」。</p>
-    </div>
-    <div class="form-group" id="goalAutoStartWrap" hidden>
-      <label for="goalAutoStart">開始日期</label>
-      <input type="date" id="goalAutoStart">
-    </div>
-    <div class="form-group">
-      <label for="goalCurrent">目前已儲</label>
-      <input type="number" id="goalCurrent" placeholder="0" value="0" step="0.01" min="0" inputmode="decimal">
-      <p class="hint" id="goalAutoHint" hidden>呢個金額會跟住你嘅收支自動更新，唔使手動改。</p>
-    </div>
-    <button type="button" class="btn" id="saveGoalBtn">儲存</button>
-    <button type="button" class="btn danger" id="goalDeleteBtn" hidden>刪除目標</button>
-    <button type="button" class="btn secondary" onclick="closeModal('goalModal')">取消</button>
-  </div>
-</div>
-
-<!-- Add / Edit Recurring Bill Modal -->
-<div class="modal" id="billModal">
-  <div class="modal-content">
-    <h2 id="billModalTitle" style="margin-bottom:16px">新增定期帳單</h2>
-    <div class="form-group">
-      <label for="billName">名稱</label>
-      <input type="text" id="billName" placeholder="例如：宏利保險、管理費、健身月費、恒生卡">
-    </div>
-    <div class="form-group">
-      <label for="billAmount">金額 (HKD，可選)</label>
-      <input type="number" id="billAmount" placeholder="唔固定可留空" step="0.01" min="0" inputmode="decimal">
-    </div>
-    <div class="form-row">
-      <div class="form-group">
-        <label for="billDueDay">每月幾號</label>
-        <input type="number" id="billDueDay" placeholder="1–31" min="1" max="31" inputmode="numeric">
-      </div>
-      <div class="form-group">
-        <label for="billNextDue">下次到期日</label>
-        <input type="date" id="billNextDue">
-      </div>
-    </div>
-    <p class="hint">至少填其中一項。同時填嘅話，會先用「下次到期日」，入帳後再按每月幾號計下一次。</p>
-    <div class="form-group">
-      <label for="billType">入帳類型</label>
-      <select id="billType">
-        <option value="expense">支出</option>
-        <option value="transfer">轉帳（例如還卡）</option>
-        <option value="income">收入</option>
-      </select>
-    </div>
-    <div class="form-group">
-      <label for="billCategory">分類</label>
-      <select id="billCategory"></select>
-    </div>
-    <div class="form-group">
-      <label for="billMethod">付款方式</label>
-      <select id="billMethod"></select>
-    </div>
-    <div class="form-group">
-      <label for="billNote">備註</label>
-      <input type="text" id="billNote" placeholder="可選">
-    </div>
-    <button type="button" class="btn" id="saveBillBtn">儲存</button>
-    <button type="button" class="btn danger" id="billDeleteBtn" hidden>刪除帳單</button>
-    <button type="button" class="btn secondary" onclick="closeModal('billModal')">取消</button>
-  </div>
-</div>
-
-<!-- Confirm recording a recurring bill -->
-<div class="modal" id="confirmBillModal">
-  <div class="modal-content">
-    <h2 style="margin-bottom:16px">確認記一筆帳單</h2>
-    <p class="hint" id="confirmBillIntro"></p>
-    <div id="confirmBillDetails" class="confirm-add-details"></div>
-    <div class="form-group">
-      <label for="confirmBillAmount">金額 (HKD)</label>
-      <input type="number" id="confirmBillAmount" placeholder="0.00" step="0.01" min="0.01" inputmode="decimal">
-    </div>
-    <div class="form-row">
-      <div class="form-group">
-        <label for="confirmBillDate">入帳日期</label>
-        <input type="date" id="confirmBillDate">
-      </div>
-      <div class="form-group">
-        <label for="confirmBillTime">時間（可選）</label>
-        <input type="time" id="confirmBillTime">
-      </div>
-    </div>
-    <button type="button" class="btn" id="confirmBillBtn">確認入帳</button>
-    <button type="button" class="btn secondary" id="cancelBillBtn">取消</button>
-  </div>
-</div>
-
-<!-- Confirm a transaction from #add= deep link -->
-<div class="modal" id="confirmAddModal">
-  <div class="modal-content">
-    <h2 id="confirmAddTitle" style="margin-bottom:16px">確認入帳</h2>
-    <div id="confirmAddBody" class="confirm-add-details"></div>
-    <button type="button" class="btn" id="confirmAddBtn">確認入帳</button>
-    <button type="button" class="btn secondary" id="cancelAddBtn">取消</button>
-  </div>
-</div>
-
-<div id="toast" role="status" aria-live="polite"></div>
-<script src="drive-config.js"></script>
-<script src="sync-helpers.js"></script>
-<script src="drive-sync.js"></script>
-<script src="app.js"></script>
 </body>
 </html>
