@@ -1396,6 +1396,9 @@ function exportCsv() {
 }
 
 function isValidBackup(obj) {
+  if (window.LedgerSync && typeof LedgerSync.isValidBackup === 'function') {
+    return LedgerSync.isValidBackup(obj);
+  }
   return obj && typeof obj === 'object' && Array.isArray(obj.transactions) && Array.isArray(obj.goals);
 }
 
@@ -1474,6 +1477,13 @@ function sanitizeBill(bill) {
 
 /** Add items whose ids are not already local. Never overwrite or delete local records. */
 function mergeIncoming(incoming) {
+  if (window.LedgerSync && typeof LedgerSync.mergeLedger === 'function') {
+    const result = LedgerSync.mergeLedger(data, incoming, { adoptBudgetsIfLocalEmpty: false });
+    data.transactions = result.data.transactions;
+    data.goals = result.data.goals;
+    data.recurringBills = result.data.recurringBills;
+    return result.added;
+  }
   const txs = Array.isArray(incoming && incoming.transactions) ? incoming.transactions : [];
   const goals = Array.isArray(incoming && incoming.goals) ? incoming.goals : [];
   const bills = Array.isArray(incoming && incoming.recurringBills) ? incoming.recurringBills : [];
@@ -1502,7 +1512,7 @@ function mergeIncoming(incoming) {
   return added;
 }
 
-function showSyncBanner(message) {
+function showSyncBanner(message, durationMs) {
   const el = document.getElementById('syncBanner');
   if (!el) return;
   el.textContent = message;
@@ -1510,7 +1520,7 @@ function showSyncBanner(message) {
   clearTimeout(showSyncBanner._timer);
   showSyncBanner._timer = setTimeout(() => {
     el.hidden = true;
-  }, 5000);
+  }, durationMs || 5000);
 }
 
 const INBOX_POLL_MS = 45000;
@@ -1838,4 +1848,16 @@ populateMethods('txMethod', METHOD_NONE);
 loadData();
 registerServiceWorker();
 startInboxSync();
+if (window.LedgerDrive) {
+  LedgerDrive.init({
+    getData: () => data,
+    applySyncedData: (next) => {
+      data = next;
+      saveData();
+    },
+    showToast,
+    showSyncBanner
+  });
+  LedgerDrive.autoSync();
+}
 handleAddHash();

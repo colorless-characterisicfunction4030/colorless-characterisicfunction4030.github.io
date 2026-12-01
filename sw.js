@@ -1,9 +1,12 @@
-const CACHE_NAME = 'ledger-pwa-v4';
+const CACHE_NAME = 'ledger-pwa-v5';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
+  './drive-config.js',
+  './sync-helpers.js',
+  './drive-sync.js',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -15,6 +18,21 @@ const ASSETS = [
 
 function isInboxRequest(url) {
   return url.pathname.endsWith('/inbox.json');
+}
+
+function isGoogleRequest(url) {
+  const host = url.hostname || '';
+  return (
+    host === 'accounts.google.com' ||
+    host === 'apis.google.com' ||
+    host === 'www.googleapis.com' ||
+    host === 'content.googleapis.com' ||
+    host === 'docs.google.com' ||
+    host.endsWith('.google.com') ||
+    host.endsWith('.googleapis.com') ||
+    host.endsWith('.gstatic.com') ||
+    host.endsWith('.googleusercontent.com')
+  );
 }
 
 self.addEventListener('install', (event) => {
@@ -36,7 +54,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  // Same-origin only; never cache Google auth, Drive API, or Picker scripts.
+  if (url.origin !== self.location.origin || isGoogleRequest(url)) return;
 
   if (isInboxRequest(url)) {
     event.respondWith(

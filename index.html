@@ -105,7 +105,7 @@
   <div class="section">
     <h2>備份資料</h2>
     <p class="hint">所有資料只存放喺呢部裝置嘅瀏覽器入面（鍵名 financeApp_v1），唔會上傳到伺服器。換機或者清瀏覽器資料前，請先匯出備份。</p>
-    <p class="hint">你可以喺對話入面同助手講你用咗啲乜（例如「今日午餐 68 蚊」）。助手記低之後，打開或重新整理呢個 App 就會同步；或者撳助手傳俾你嘅確認入帳連結（一筆或者一批都可以）。大批記錄請用下面嘅「匯入並合併」。</p>
+    <p class="hint">你可以喺對話入面同助手講你用咗啲乜（例如「今日午餐 68 蚊」）。連接 Google Drive 私人帳本之後，助手記低就會寫入你揀嘅私人檔；打開或重新整理呢個 App 就會自動合併新記錄。或者撳助手傳俾你嘅確認入帳連結（一筆或者一批都可以）。大批記錄亦可以用下面嘅「匯入並合併」。</p>
     <button type="button" class="btn" id="exportJsonBtn">匯出 JSON 備份</button>
     <button type="button" class="btn secondary" id="exportCsvBtn">匯出交易 CSV</button>
     <button type="button" class="btn secondary" id="importMergeBtn">匯入並合併</button>
@@ -113,6 +113,14 @@
     <input type="file" id="importFile" class="hidden-file" accept="application/json,.json">
     <p class="hint">「合併」只會加入備份入面未有嘅記錄，已有嘅唔會改動。</p>
     <p class="warn-note">「取代全部」會完全取代而家所有交易、目標、預算同定期帳單，無法還原。請先匯出現有資料再匯入。</p>
+    <h3 class="section-subhead">Google Drive 私人帳本</h3>
+    <p class="hint">連接之後，打開 App 就會同你喺 Google Drive 揀嘅私人檔「記帳儲蓄-ledger.json」雙向合併新記錄。只會存取你揀嘅嗰一個檔，唔會改佢嘅分享設定，亦唔會將帳本公開。</p>
+    <p class="drive-status" id="driveStatus">尚未連接。</p>
+    <p class="hint" id="driveConfigHint" hidden>尚未完成 Google 連線設定，暫時唔能夠連接。</p>
+    <button type="button" class="btn" id="driveConnectBtn">連接 Google Drive 私人帳本</button>
+    <button type="button" class="btn secondary" id="driveSyncBtn" hidden>立即同步</button>
+    <button type="button" class="btn secondary" id="drivePickBtn" hidden>改揀帳本檔</button>
+    <button type="button" class="btn secondary" id="driveDisconnectBtn" hidden>解除連接</button>
   </div>
 </div>
 
@@ -303,6 +311,9 @@
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="drive-config.js"></script>
+<script src="sync-helpers.js"></script>
+<script src="drive-sync.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
