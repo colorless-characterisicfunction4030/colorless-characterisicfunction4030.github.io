@@ -1,6 +1,6 @@
 # 記帳儲蓄
 
-私人用嘅記帳同儲蓄追蹤 App（可安裝嘅 Progressive Web App）。資料只存放喺你部裝置嘅瀏覽器，唔需要登入，亦唔會上傳到伺服器。
+私人用嘅記帳同儲蓄追蹤 App（可安裝嘅 Progressive Web App）。資料預設只存放喺你部裝置嘅瀏覽器。你可以選擇連接 Google Drive 私人帳本，同助手雙向同步；未連接時唔需要登入，亦唔會上傳。
 
 ## 本機開啟
 
@@ -49,7 +49,9 @@ python3 -m http.server 4173 --bind 0.0.0.0
 
 ## 同助手同步
 
-你可以直接喺對話入面同助手講你用咗啲乜（例如「今日午餐 68 蚊」）。助手記低之後，打開或重新整理呢個 App，就會從同一個網站嘅 `inbox.json` 拉入新記錄（只加未有嘅 `id`，唔會覆蓋你喺 App 入面改過嘅資料）。
+建議用 **Google Drive 私人帳本**（「更多」→「連接 Google Drive 私人帳本」）。第一次要用你嘅 Google 帳戶登入，再用 Google Drive 選擇器揀已有嘅私人檔 `記帳儲蓄-ledger.json`（只要求 `drive.file` 權限，只會存取你揀嘅嗰一個檔）。之後打開 App 或者撳「立即同步」，就會下載呢個檔、按「匯入並合併」規則合併到本地，再把兩邊嘅聯集寫回同一個檔。合併只會加入本地未有嘅 `id`，唔會刪本地獨有記錄，亦唔會覆蓋已有交易／目標／定期帳單。本地預算會保留；只有本地預算係空、而 Drive 檔有預算時，先會採用 Drive 嘅預算。唔會改檔案嘅分享設定，亦唔會將帳本公開。離線或 Drive 連唔到時，App 繼續用本地資料，稍後可以再同步。撳「解除連接」只會停自動同步，唔會刪本地或 Drive 入面嘅資料。
+
+你亦可以直接喺對話入面同助手講你用咗啲乜（例如「今日午餐 68 蚊」）。若未用 Drive，打開或重新整理 App 時仍可從網站嘅 `inbox.json` 拉入新記錄（只加未有嘅 `id`）。公開網站上嘅 `inbox.json` **唔應放入真實帳目**。
 
 助手亦可以傳一條確認入帳連結。連結格式係 `#add=` 再加上 URI 編碼嘅 JSON，可以係**一筆交易物件**，或者**一個交易陣列**（適合對話入面嘅中小批量）。打開後會出現確認表，撳「確認入帳」先會寫入；「取消」唔會入帳。已有嘅 `id` 會略過，唔會覆蓋。iPhone 網址長度唔夠放成個帳本檔，大批記錄請用「匯入並合併」。
 
@@ -74,7 +76,7 @@ http://127.0.0.1:4173/#add=%7B%22id%22%3A%22asst-20261201-1%22%2C%22type%22%3A%2
 - 圖表：所選月份嘅支出分類；近六個月收支趨勢以所選月份做結尾
 - 預算：每月總預算同可選嘅分類預算
 - 可安裝、首次載入後可離線使用
-- 可從對話助手同步記錄（`inbox.json` 或 `#add=` 確認連結，支援一批確認）
+- 可從對話助手同步記錄（建議用 Google Drive 私人帳本雙向合併；亦支援 `inbox.json` 或 `#add=` 確認連結，支援一批確認）
 
 ## 重新產生圖示
 
@@ -83,3 +85,14 @@ http://127.0.0.1:4173/#add=%7B%22id%22%3A%22asst-20261201-1%22%2C%22type%22%3A%2
 ```bash
 python3 scripts/generate-icons.py
 ```
+
+## Google Drive 連線設定（開發用）
+
+靜態 GitHub Pages 網站要用瀏覽器 OAuth，唔可以放入 bot token、refresh token 或 client secret。請喺 Google Cloud 同一個專案完成：
+
+1. 啟用 **Google Drive API** 同 **Google Picker API**。
+2. OAuth 同意畫面：External、測試模式，App 名稱「記帳儲蓄」，測試使用者 `marcoma309@gmail.com`，範圍 `https://www.googleapis.com/auth/drive.file`。
+3. 建立 OAuth 2.0 **Web application** Client ID。Authorized JavaScript origins：`https://marcoma309.github.io`、`http://localhost:4173`、`http://127.0.0.1:4173`。唔使把 client secret 放進呢個專案。
+4. 建立 API key，HTTP 參照限制包括 `https://marcoma309.github.io/*`、`https://docs.google.com/*`（Picker 嘅 iframe 需要）、以及本機預覽來源。可再限制只用 Google Picker API 同 Google Drive API。
+5. 喺專案設定複製 **Project number**。
+6. 將 Client ID、Project number、API key 填入 `drive-config.js`（唔好提交任何 secret）。

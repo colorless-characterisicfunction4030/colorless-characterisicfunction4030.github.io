@@ -489,3 +489,13 @@ input, select, textarea {
   color: #7dcea0;
   vertical-align: middle;
 }
+
+.section-subhead {
+  font-size: 1rem;
+  margin: 20px 0 10px;
+}
+.drive-status {
+  font-size: 0.9rem;
+  margin: 0 0 8px;
+  line-height: 1.45;
+}
