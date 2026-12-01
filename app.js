@@ -5,10 +5,13 @@ const INCOME_CATS = ['薪金', '兼職', '其他收入'];
 const TRANSFER_CATS = ['現金（櫃員機攞現）', '八達通', '還卡', '戶口轉帳'];
 const ALL_CATS = [...EXPENSE_CATS, ...INCOME_CATS, ...TRANSFER_CATS];
 const TX_TYPES = ['expense', 'income', 'transfer'];
+const PAYMENT_METHODS = ['滙豐', 'Mox', '恒生卡', 'PayMe', '八達通', '現金', '其他'];
+const METHOD_NONE = '';
 
 let data = emptyData();
 let editingTxId = null;
 let editingGoalId = null;
+let editingBillId = null;
 let lastOverKeys = new Set();
 let notifyReady = false;
 
@@ -16,15 +19,86 @@ function emptyData() {
   return {
     transactions: [],
     goals: [],
-    budgets: { overall: null, categories: {} }
+    budgets: { overall: null, categories: {} },
+    recurringBills: []
   };
+}
+
+function normalizeTime(value) {
+  const s = String(value || '').trim();
+  const m = s.match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return '';
+  const hh = Number(m[1]);
+  const mm = Number(m[2]);
+  if (!isFinite(hh) || !isFinite(mm) || hh > 23 || mm > 59) return '';
+  return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+}
+
+/** Pull a clock time out of notes like "外賣（18:59）" or "午餐(18:59)" without changing the note. */
+function extractTimeFromNote(note) {
+  const m = String(note || '').match(/[（(](\d{1,2}):(\d{2})[）)]/);
+  if (!m) return '';
+  return normalizeTime(m[1] + ':' + m[2]);
+}
+
+function normalizeStoredTx(tx) {
+  if (!tx || typeof tx !== 'object') return null;
+  const out = { ...tx };
+  const time = normalizeTime(out.time) || extractTimeFromNote(out.note);
+  if (time) out.time = time;
+  else delete out.time;
+  if (typeof out.method === 'string') out.method = out.method.trim();
+  if (!out.method) delete out.method;
+  return out;
+}
+
+function normalizeStoredGoal(goal) {
+  if (!goal || typeof goal !== 'object') return null;
+  const out = { ...goal };
+  out.autoLink = !!out.autoLink;
+  if (out.autoLink && isIsoDate(out.autoStartDate)) {
+    out.autoStartDate = String(out.autoStartDate);
+  } else if (!out.autoLink) {
+    delete out.autoStartDate;
+  }
+  return out;
+}
+
+function normalizeStoredBill(bill) {
+  if (!bill || typeof bill !== 'object') return null;
+  const name = String(bill.name || '').trim();
+  if (!name) return null;
+  const dueDayRaw = Number(bill.dueDay);
+  const dueDay = (isFinite(dueDayRaw) && dueDayRaw >= 1 && dueDayRaw <= 31) ? Math.round(dueDayRaw) : null;
+  const nextDue = isIsoDate(bill.nextDue) ? String(bill.nextDue) : '';
+  if (!dueDay && !nextDue) return null;
+  const amountRaw = bill.amount;
+  const amount = (amountRaw === null || amountRaw === undefined || String(amountRaw).trim() === '')
+    ? null
+    : Number(amountRaw);
+  const out = {
+    id: (bill.id === undefined || bill.id === null || String(bill.id) === '') ? newId() : bill.id,
+    name,
+    amount: (amount !== null && isFinite(amount) && amount >= 0) ? amount : null,
+    type: normalizeType(bill.type || 'expense'),
+    category: String(bill.category || '').trim() || '帳單',
+    note: String(bill.note || '').trim(),
+    method: String(bill.method || '').trim()
+  };
+  if (dueDay) out.dueDay = dueDay;
+  if (nextDue) out.nextDue = nextDue;
+  return out;
 }
 
 function normalizeData(raw) {
   const next = emptyData();
   if (!raw || typeof raw !== 'object') return next;
-  if (Array.isArray(raw.transactions)) next.transactions = raw.transactions;
-  if (Array.isArray(raw.goals)) next.goals = raw.goals;
+  if (Array.isArray(raw.transactions)) {
+    next.transactions = raw.transactions.map(normalizeStoredTx).filter(Boolean);
+  }
+  if (Array.isArray(raw.goals)) {
+    next.goals = raw.goals.map(normalizeStoredGoal).filter(Boolean);
+  }
   if (raw.budgets && typeof raw.budgets === 'object') {
     const overall = raw.budgets.overall;
     next.budgets.overall = (overall === null || overall === undefined || overall === '')
@@ -40,6 +114,9 @@ function normalizeData(raw) {
       next.budgets.categories = cats;
     }
   }
+  if (Array.isArray(raw.recurringBills)) {
+    next.recurringBills = raw.recurringBills.map(normalizeStoredBill).filter(Boolean);
+  }
   return next;
 }
 
@@ -47,7 +124,10 @@ function loadData() {
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved) {
     try {
-      data = normalizeData(JSON.parse(saved));
+      const parsed = JSON.parse(saved);
+      data = normalizeData(parsed);
+      // Persist gently migrated times (from notes) so they stick, without changing notes.
+      if (JSON.stringify(parsed) !== JSON.stringify(data)) persist();
     } catch (err) {
       data = emptyData();
     }
@@ -132,6 +212,12 @@ function formatDate(dateStr) {
   return `${y}年${Number(m)}月${Number(d)}日`;
 }
 
+function formatDateTime(dateStr, timeStr) {
+  const datePart = formatDate(dateStr);
+  const time = normalizeTime(timeStr);
+  return time ? `${datePart} ${time}` : datePart;
+}
+
 function monthKeyFromDateStr(dateStr) {
   return String(dateStr || '').slice(0, 7);
 }
@@ -182,10 +268,89 @@ function showToast(message) {
   showToast._timer = setTimeout(() => el.classList.remove('show'), 2200);
 }
 
+function selectedMonthKey() {
+  const el = document.getElementById('filterMonth');
+  const v = el && el.value;
+  return v || currentMonthKey();
+}
+
+function totalsMonthKey() {
+  const key = selectedMonthKey();
+  return key === 'all' ? 'all' : key;
+}
+
+function budgetMonthKey() {
+  const key = selectedMonthKey();
+  return key === 'all' ? currentMonthKey() : key;
+}
+
+function trendEndMonthKey() {
+  const key = selectedMonthKey();
+  return key === 'all' ? currentMonthKey() : key;
+}
+
+function syncMonthSelects(value) {
+  ['viewMonth', 'chartMonth', 'filterMonth'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if ([...el.options].some((o) => o.value === value)) el.value = value;
+  });
+}
+
+function onMonthSelectChange(ev) {
+  syncMonthSelects(ev.target.value);
+  renderSummary();
+  renderBudgetPanel();
+  renderCharts();
+  renderTransactions();
+}
+
+function insertMonthOption(select, key) {
+  if (!select || [...select.options].some((o) => o.value === key)) return;
+  const opt = document.createElement('option');
+  opt.value = key;
+  opt.textContent = formatMonthKey(key);
+  const after = [...select.options].find((o) => o.value !== 'all' && o.value < key);
+  select.insertBefore(opt, after || null);
+}
+
+function stepViewMonth(delta) {
+  const cur = selectedMonthKey();
+  const from = cur === 'all' ? currentMonthKey() : cur;
+  const next = shiftMonth(from, delta);
+  ['viewMonth', 'filterMonth', 'chartMonth'].forEach((id) => {
+    insertMonthOption(document.getElementById(id), next);
+  });
+  syncMonthSelects(next);
+  renderSummary();
+  renderBudgetPanel();
+  renderCharts();
+  renderTransactions();
+}
+
+/**
+ * Sort key for a transaction: date + time.
+ * Missing time is treated as 00:00 (start of that day), so in a newest-first
+ * list it appears after timed records on the same date.
+ */
+function txSortStamp(tx) {
+  const date = String(tx && tx.date || '');
+  const time = normalizeTime(tx && tx.time) || '00:00';
+  return date + 'T' + time;
+}
+
+function compareTxNewestFirst(a, b) {
+  const dd = txSortStamp(b).localeCompare(txSortStamp(a));
+  if (dd) return dd;
+  return String(b.id).localeCompare(String(a.id), undefined, { numeric: true });
+}
+
 function renderAll() {
   ensureFilterOptions();
   renderTransactions();
   renderGoals();
+  renderBills();
+  renderBillsBanner();
   renderSummary();
   renderBudgetPanel();
   renderCharts();
@@ -197,7 +362,7 @@ function monthTotals(monthKey) {
   let income = 0;
   const byCategory = {};
   data.transactions.forEach((tx) => {
-    if (monthKeyFromDateStr(tx.date) !== monthKey) return;
+    if (monthKey !== 'all' && monthKeyFromDateStr(tx.date) !== monthKey) return;
     const amt = Number(tx.amount) || 0;
     if (tx.type === 'expense') {
       expense += amt;
@@ -209,8 +374,31 @@ function monthTotals(monthKey) {
   return { expense, income, net: income - expense, byCategory };
 }
 
+function netSavingsSince(startDate) {
+  let income = 0;
+  let expense = 0;
+  data.transactions.forEach((tx) => {
+    if (startDate && String(tx.date || '') < startDate) return;
+    const amt = Number(tx.amount) || 0;
+    if (tx.type === 'income') income += amt;
+    else if (tx.type === 'expense') expense += amt;
+  });
+  return income - expense;
+}
+
+function goalCurrentAmount(goal) {
+  if (goal && goal.autoLink) return netSavingsSince(goal.autoStartDate || '');
+  return Number(goal && goal.current) || 0;
+}
+
 function renderSummary() {
-  const { expense, income, net } = monthTotals(currentMonthKey());
+  const key = totalsMonthKey();
+  const { expense, income, net } = monthTotals(key);
+  const monthLabel = (key === 'all')
+    ? '全部'
+    : (key === currentMonthKey() ? '本月' : formatMonthKey(key));
+  document.getElementById('monthExpenseLabel').textContent = monthLabel + '支出';
+  document.getElementById('monthIncomeLabel').textContent = monthLabel + '收入';
   document.getElementById('monthExpense').textContent = formatMoney(expense);
   document.getElementById('monthIncome').textContent = formatMoney(income);
   const netEl = document.getElementById('monthNet');
@@ -249,10 +437,11 @@ function collectOverspend(monthKey) {
   const { expense, byCategory } = monthTotals(monthKey);
   const issues = [];
   const overall = data.budgets.overall;
+  const monthText = monthKey === currentMonthKey() ? '本月' : formatMonthKey(monthKey);
   if (overall !== null && isFinite(overall) && expense > overall) {
     issues.push({
       key: 'overall:' + monthKey,
-      text: `本月支出已超過總預算，超出 ${formatMoney(expense - overall)}（預算 ${formatMoney(overall)}，已用 ${formatMoney(expense)}）。`
+      text: `${monthText}支出已超過總預算，超出 ${formatMoney(expense - overall)}（預算 ${formatMoney(overall)}，已用 ${formatMoney(expense)}）。`
     });
   }
   Object.keys(data.budgets.categories || {}).forEach((cat) => {
@@ -262,7 +451,7 @@ function collectOverspend(monthKey) {
     if (spent > budget) {
       issues.push({
         key: 'cat:' + monthKey + ':' + cat,
-        text: `${cat}已超過預算，超出 ${formatMoney(spent - budget)}（預算 ${formatMoney(budget)}，已用 ${formatMoney(spent)}）。`
+        text: `${monthText}${cat}已超過預算，超出 ${formatMoney(spent - budget)}（預算 ${formatMoney(budget)}，已用 ${formatMoney(spent)}）。`
       });
     }
   });
@@ -290,7 +479,7 @@ function maybeNotify(issues) {
 }
 
 function renderBudgetPanel() {
-  const monthKey = currentMonthKey();
+  const monthKey = budgetMonthKey();
   const { expense, byCategory } = monthTotals(monthKey);
   const issues = collectOverspend(monthKey);
   const banner = document.getElementById('budgetBanner');
@@ -312,9 +501,10 @@ function renderBudgetPanel() {
     panel.innerHTML = '';
     return;
   }
+  const monthText = monthKey === currentMonthKey() ? '本月' : formatMonthKey(monthKey);
   let html = '';
   if (overall !== null && isFinite(overall)) {
-    html += budgetProgressHtml('本月總預算', expense, overall);
+    html += budgetProgressHtml(monthText + '總預算', expense, overall);
   }
   catKeys.forEach((cat) => {
     html += budgetProgressHtml(cat, byCategory[cat] || 0, Number(catBudgets[cat]));
@@ -323,12 +513,13 @@ function renderBudgetPanel() {
   panel.hidden = !html;
 }
 
-function ensureFilterOptions() {
-  const monthSel = document.getElementById('filterMonth');
-  const catSel = document.getElementById('filterCategory');
-  const prevMonth = monthSel.value;
-  const prevCat = catSel.value;
+function monthSelectOptionsHtml(keys) {
+  const months = Array.from(keys).sort().reverse();
+  return '<option value="all">全部月份</option>' +
+    months.map((key) => `<option value="${key}">${formatMonthKey(key)}</option>`).join('');
+}
 
+function collectMonthKeys() {
   const keys = new Set();
   let cursor = currentMonthKey();
   for (let i = 0; i < 18; i++) {
@@ -339,15 +530,30 @@ function ensureFilterOptions() {
     const key = monthKeyFromDateStr(tx.date);
     if (key) keys.add(key);
   });
-  const months = Array.from(keys).sort().reverse();
-  monthSel.innerHTML = '<option value="all">全部月份</option>' +
-    months.map((key) => `<option value="${key}">${formatMonthKey(key)}</option>`).join('');
-  if (prevMonth && [...monthSel.options].some((o) => o.value === prevMonth)) {
-    monthSel.value = prevMonth;
-  } else {
-    monthSel.value = currentMonthKey();
-  }
+  return keys;
+}
 
+function ensureFilterOptions() {
+  const monthIds = ['filterMonth', 'viewMonth', 'chartMonth'];
+  const prev = {};
+  monthIds.forEach((id) => {
+    const el = document.getElementById(id);
+    prev[id] = el ? el.value : '';
+  });
+  const preferred = prev.filterMonth || prev.viewMonth || prev.chartMonth || currentMonthKey();
+  const keys = collectMonthKeys();
+  if (/^\d{4}-\d{2}$/.test(preferred)) keys.add(preferred);
+  const html = monthSelectOptionsHtml(keys);
+  monthIds.forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = html;
+  });
+  const chosen = (preferred && (preferred === 'all' || keys.has(preferred))) ? preferred : currentMonthKey();
+  syncMonthSelects(chosen);
+
+  const catSel = document.getElementById('filterCategory');
+  const prevCat = catSel.value;
   const cats = new Set(ALL_CATS);
   data.transactions.forEach((tx) => { if (tx.category) cats.add(tx.category); });
   catSel.innerHTML = '<option value="all">全部分類</option>' +
@@ -357,6 +563,21 @@ function ensureFilterOptions() {
   } else {
     catSel.value = 'all';
   }
+
+  const methodSel = document.getElementById('filterMethod');
+  if (methodSel) {
+    const prevMethod = methodSel.value;
+    const methods = new Set(PAYMENT_METHODS);
+    data.transactions.forEach((tx) => { if (tx.method) methods.add(tx.method); });
+    methodSel.innerHTML = '<option value="all">全部付款方式</option>' +
+      '<option value="none">未填付款方式</option>' +
+      Array.from(methods).map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+    if (prevMethod && [...methodSel.options].some((o) => o.value === prevMethod)) {
+      methodSel.value = prevMethod;
+    } else {
+      methodSel.value = 'all';
+    }
+  }
 }
 
 function getFilteredTransactions() {
@@ -364,21 +585,25 @@ function getFilteredTransactions() {
   const month = document.getElementById('filterMonth').value || 'all';
   const type = document.getElementById('filterType').value || 'all';
   const cat = document.getElementById('filterCategory').value || 'all';
+  const methodSel = document.getElementById('filterMethod');
+  const method = (methodSel && methodSel.value) || 'all';
   return data.transactions.filter((tx) => {
     if (month !== 'all' && monthKeyFromDateStr(tx.date) !== month) return false;
     if (type !== 'all' && tx.type !== type) return false;
     if (cat !== 'all' && tx.category !== cat) return false;
+    if (method === 'none') {
+      if (tx.method) return false;
+    } else if (method !== 'all' && tx.method !== method) {
+      return false;
+    }
     if (q) {
       const note = String(tx.note || '').toLowerCase();
       const category = String(tx.category || '').toLowerCase();
-      if (!note.includes(q) && !category.includes(q)) return false;
+      const pay = String(tx.method || '').toLowerCase();
+      if (!note.includes(q) && !category.includes(q) && !pay.includes(q)) return false;
     }
     return true;
-  }).sort((a, b) => {
-    const dd = String(b.date || '').localeCompare(String(a.date || ''));
-    if (dd) return dd;
-    return String(b.id).localeCompare(String(a.id), undefined, { numeric: true });
-  });
+  }).sort(compareTxNewestFirst);
 }
 
 function renderTransactions() {
@@ -390,15 +615,17 @@ function renderTransactions() {
     list.innerHTML = '<div class="empty">暫無交易紀錄</div>';
     return;
   }
-  list.innerHTML = recent.map((tx) => `
+  list.innerHTML = recent.map((tx) => {
+    const methodBit = tx.method ? ` · <span class="method-tag">${escapeHtml(tx.method)}</span>` : '';
+    return `
     <button type="button" class="tx-item" data-id="${escapeHtml(tx.id)}" aria-label="編輯交易：${escapeHtml(tx.category)}">
       <div class="tx-info">
         <div class="cat">${escapeHtml(tx.category)}${tx.source === 'assistant' ? '<span class="source-tag">助手</span>' : ''}</div>
-        <div class="note">${escapeHtml(tx.note || '無備註')} · ${escapeHtml(formatDate(tx.date))}</div>
+        <div class="note">${escapeHtml(tx.note || '無備註')}${methodBit} · ${escapeHtml(formatDateTime(tx.date, tx.time))}</div>
       </div>
       <div class="amount ${typeClass(tx.type)}">${signedMoney(tx.amount, tx.type)} <span class="note" style="font-weight:normal;font-size:0.75rem">${typeLabel(tx.type)}</span></div>
-    </button>
-  `).join('');
+    </button>`;
+  }).join('');
   list.querySelectorAll('.tx-item').forEach((el) => {
     el.addEventListener('click', () => openEditTransaction(el.dataset.id));
   });
@@ -412,21 +639,152 @@ function renderGoals() {
   }
   list.innerHTML = data.goals.map((g) => {
     const target = Number(g.target) || 0;
-    const current = Number(g.current) || 0;
-    const pct = target > 0 ? Math.min(100, (current / target) * 100) : 0;
+    const current = goalCurrentAmount(g);
+    const pct = target > 0 ? Math.min(100, (Math.max(0, current) / target) * 100) : 0;
     const reached = target > 0 && current >= target;
+    const autoNote = g.autoLink
+      ? `<div style="font-size:0.8rem;opacity:0.7;margin-top:4px">自動計算：由 ${escapeHtml(g.autoStartDate ? formatDate(g.autoStartDate) : '最初')} 起嘅淨儲蓄</div>`
+      : '';
     return `
       <button type="button" class="goal-item" data-id="${escapeHtml(g.id)}" aria-label="編輯目標：${escapeHtml(g.name)}">
         <div style="flex:1">
-          <div>${escapeHtml(g.name)}${reached ? ' · 已達標' : ''}</div>
-          <div style="font-size:0.85rem;opacity:0.7">${formatMoney(current)} / ${formatMoney(target)}</div>
-          <div class="progress-bar"><div class="progress-fill ${reached ? '' : ''}" style="width:${pct}%"></div></div>
+          <div>${escapeHtml(g.name)}${g.autoLink ? '<span class="goal-auto-tag">自動</span>' : ''}${reached ? ' · 已達標' : ''}</div>
+          <div style="font-size:0.85rem;opacity:0.7">${current < 0 ? "-" : ""}${formatMoney(current)} / ${formatMoney(target)}</div>
+          ${autoNote}
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
         </div>
       </button>
     `;
   }).join('');
   list.querySelectorAll('.goal-item').forEach((el) => {
     el.addEventListener('click', () => openEditGoal(el.dataset.id));
+  });
+}
+
+function daysInMonth(year, month) {
+  return new Date(year, month, 0).getDate();
+}
+
+function dateFromYmdParts(year, month, day) {
+  const last = daysInMonth(year, month);
+  const d = Math.min(day, last);
+  return `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+function addMonthsToIso(iso, months) {
+  const [y, m, d] = String(iso).split('-').map(Number);
+  const date = new Date(y, m - 1 + months, 1);
+  return dateFromYmdParts(date.getFullYear(), date.getMonth() + 1, d);
+}
+
+function nextDueFromDay(dueDay, fromDate) {
+  const from = fromDate instanceof Date ? fromDate : new Date();
+  const y = from.getFullYear();
+  const m = from.getMonth() + 1;
+  const candidate = dateFromYmdParts(y, m, dueDay);
+  if (candidate >= toDateInput(from)) return candidate;
+  return addMonthsToIso(dateFromYmdParts(y, m, dueDay), 1);
+}
+
+function billDueDate(bill, fromDate) {
+  if (isIsoDate(bill.nextDue)) return bill.nextDue;
+  if (bill.dueDay >= 1 && bill.dueDay <= 31) return nextDueFromDay(bill.dueDay, fromDate);
+  return '';
+}
+
+function advanceBillDue(bill, afterIso) {
+  const after = afterIso || billDueDate(bill) || toDateInput(new Date());
+  const [y, m, d] = String(after).split('-').map(Number);
+  const nextDay = new Date(y, m - 1, d + 1);
+  if (bill.dueDay >= 1 && bill.dueDay <= 31) {
+    bill.nextDue = nextDueFromDay(bill.dueDay, nextDay);
+  } else if (isIsoDate(bill.nextDue)) {
+    bill.nextDue = addMonthsToIso(bill.nextDue, 1);
+    if (bill.nextDue <= after) bill.nextDue = addMonthsToIso(after, 1);
+  }
+}
+
+function dueUrgency(dueIso, todayIso) {
+  if (!dueIso) return null;
+  const due = new Date(dueIso + 'T00:00:00');
+  const today = new Date(todayIso + 'T00:00:00');
+  const diff = Math.round((due - today) / 86400000);
+  if (diff < 0) return { diff, rank: 0, label: `已過期 ${Math.abs(diff)} 日`, cls: 'bill-overdue' };
+  if (diff === 0) return { diff, rank: 1, label: '今日到期', cls: 'bill-due-today' };
+  if (diff === 1) return { diff, rank: 2, label: '明天到期', cls: '' };
+  if (diff <= 7) return { diff, rank: 3, label: `${diff} 日後到期（${formatDate(dueIso)}）`, cls: '' };
+  return { diff, rank: 4, label: `${formatDate(dueIso)} 到期`, cls: '' };
+}
+
+function upcomingBills() {
+  const today = toDateInput(new Date());
+  return (data.recurringBills || [])
+    .map((bill) => {
+      const due = billDueDate(bill);
+      const urg = dueUrgency(due, today);
+      return { bill, due, urg };
+    })
+    .filter((row) => row.urg && row.urg.diff <= 7)
+    .sort((a, b) => a.urg.diff - b.urg.diff || String(a.bill.name).localeCompare(String(b.bill.name), 'zh-HK'));
+}
+
+function renderBillsBanner() {
+  const el = document.getElementById('billsBanner');
+  if (!el) return;
+  const due = upcomingBills();
+  if (!due.length) {
+    el.hidden = true;
+    el.innerHTML = '';
+    return;
+  }
+  el.hidden = false;
+  el.innerHTML = '<strong>定期帳單提醒</strong>' + due.map((row) => {
+    const amt = row.bill.amount !== null && row.bill.amount !== undefined
+      ? ' · ' + formatMoney(row.bill.amount)
+      : ' · 金額待填';
+    return `<button type="button" class="bill-alert" data-id="${escapeHtml(row.bill.id)}">
+      <span><span class="${row.urg.cls}">${escapeHtml(row.bill.name)}</span> · ${escapeHtml(row.urg.label)}${amt}</span>
+      <span class="bill-action">記一筆</span>
+    </button>`;
+  }).join('');
+  el.querySelectorAll('.bill-alert').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      openConfirmBill(btn.dataset.id);
+    });
+  });
+}
+
+function renderBills() {
+  const list = document.getElementById('billList');
+  if (!list) return;
+  const today = toDateInput(new Date());
+  const bills = [...(data.recurringBills || [])].sort((a, b) => {
+    const da = billDueDate(a) || '9999-99-99';
+    const db = billDueDate(b) || '9999-99-99';
+    return da.localeCompare(db) || String(a.name).localeCompare(String(b.name), 'zh-HK');
+  });
+  if (!bills.length) {
+    list.innerHTML = '<div class="empty">未有定期帳單。可以加保險、管理費、健身月費或信用卡還款日，到期會喺主頁提醒，唔會自動入帳。</div>';
+    return;
+  }
+  list.innerHTML = bills.map((bill) => {
+    const due = billDueDate(bill);
+    const urg = dueUrgency(due, today);
+    const amt = bill.amount !== null && bill.amount !== undefined ? formatMoney(bill.amount) : '金額不固定';
+    const dueText = urg ? urg.label : (due ? formatDate(due) : '未設到期日');
+    const cls = urg && urg.diff <= 7 ? urg.cls : '';
+    return `<button type="button" class="bill-item" data-id="${escapeHtml(bill.id)}" aria-label="編輯帳單：${escapeHtml(bill.name)}">
+      <div>
+        <div>${escapeHtml(bill.name)}</div>
+        <div class="bill-meta">${escapeHtml(typeLabel(bill.type))} · ${escapeHtml(bill.category)}${bill.method ? ' · ' + escapeHtml(bill.method) : ''} · ${escapeHtml(amt)}</div>
+        <div class="bill-meta ${cls}">${escapeHtml(dueText)}</div>
+      </div>
+    </button>`;
+  }).join('');
+  list.querySelectorAll('.bill-item').forEach((el) => {
+    el.addEventListener('click', () => openEditBill(el.dataset.id));
   });
 }
 
@@ -437,13 +795,20 @@ function renderCharts() {
 
 function renderCategoryChart() {
   const el = document.getElementById('catChart');
-  const { byCategory } = monthTotals(currentMonthKey());
+  const key = totalsMonthKey();
+  const title = document.getElementById('catChartTitle');
+  if (title) {
+    title.textContent = (key === 'all')
+      ? '全部支出分類'
+      : ((key === currentMonthKey() ? '本月' : formatMonthKey(key)) + '支出分類');
+  }
+  const { byCategory } = monthTotals(key);
   const rows = Object.keys(byCategory)
     .map((cat) => ({ cat, amount: byCategory[cat] }))
     .filter((row) => row.amount > 0)
     .sort((a, b) => b.amount - a.amount);
   if (!rows.length) {
-    el.innerHTML = '<div class="empty">今個月未有支出紀錄</div>';
+    el.innerHTML = '<div class="empty">' + (key === 'all' ? '未有支出紀錄' : '呢個月未有支出紀錄') + '</div>';
     return;
   }
   const max = rows[0].amount;
@@ -462,8 +827,15 @@ function renderCategoryChart() {
 
 function renderTrendChart() {
   const el = document.getElementById('trendChart');
+  const title = document.getElementById('trendChartTitle');
+  const end = trendEndMonthKey();
+  if (title) {
+    title.textContent = end === currentMonthKey()
+      ? '近六個月收支'
+      : `截至${formatMonthKey(end)}嘅近六個月收支`;
+  }
   const months = [];
-  let cursor = currentMonthKey();
+  let cursor = end;
   for (let i = 0; i < 6; i++) {
     months.unshift(cursor);
     cursor = shiftMonth(cursor, -1);
@@ -473,7 +845,7 @@ function renderTrendChart() {
     return { key, income: t.income, expense: t.expense };
   });
   const max = Math.max(0, ...series.flatMap((s) => [s.income, s.expense]));
-  const nowY = new Date().getFullYear();
+  const nowY = Number(String(end).slice(0, 4));
   const barH = (val) => {
     if (max <= 0) return 2;
     return Math.max(2, Math.round((val / max) * 150));
@@ -550,11 +922,45 @@ function saveBudget() {
   showToast('已儲存預算');
 }
 
+function populateSelect(select, list, selected, extraTop) {
+  const items = extraTop ? [...extraTop, ...list] : [...list];
+  const unique = [];
+  items.forEach((item) => {
+    if (!unique.includes(item)) unique.push(item);
+  });
+  const chosen = unique.includes(selected) ? selected : (unique[0] ?? '');
+  select.innerHTML = unique.map((c) =>
+    `<option value="${escapeHtml(c)}"${c === chosen ? ' selected' : ''}>${c === '' ? '未填' : escapeHtml(c)}</option>`
+  ).join('');
+}
+
 function populateCategories(type, selected, keepUnknown = false) {
   const select = document.getElementById('txCategory');
   const base = categoriesForType(normalizeType(type));
   const list = (keepUnknown && selected && !base.includes(selected)) ? [selected, ...base] : [...base];
   const chosen = list.includes(selected) ? selected : list[0];
+  select.innerHTML = list.map((c) =>
+    `<option value="${escapeHtml(c)}"${c === chosen ? ' selected' : ''}>${escapeHtml(c)}</option>`
+  ).join('');
+}
+
+function populateMethods(selectId, selected, keepUnknown = false) {
+  const select = document.getElementById(selectId);
+  if (!select) return;
+  const base = [...PAYMENT_METHODS];
+  const list = (keepUnknown && selected && selected !== METHOD_NONE && !base.includes(selected))
+    ? [selected, ...base]
+    : [...base];
+  populateSelect(select, list, selected || METHOD_NONE, [METHOD_NONE]);
+}
+
+function populateBillCategories(type, selected, keepUnknown = false) {
+  const select = document.getElementById('billCategory');
+  const typ = normalizeType(type);
+  const base = categoriesForType(typ);
+  const fallback = typ === 'transfer' ? '還卡' : (typ === 'income' ? '其他收入' : '帳單');
+  const list = (keepUnknown && selected && !base.includes(selected)) ? [selected, ...base] : [...base];
+  const chosen = list.includes(selected) ? selected : (list.includes(fallback) ? fallback : list[0]);
   select.innerHTML = list.map((c) =>
     `<option value="${escapeHtml(c)}"${c === chosen ? ' selected' : ''}>${escapeHtml(c)}</option>`
   ).join('');
@@ -567,7 +973,10 @@ function switchTab(tab) {
   document.querySelectorAll('nav button[data-tab]').forEach((btn) => {
     btn.classList.toggle('active', btn.getAttribute('data-tab') === tab);
   });
-  if (tab === 'more') renderBudgetForm();
+  if (tab === 'more') {
+    renderBudgetForm();
+    renderBills();
+  }
   window.scrollTo(0, 0);
 }
 
@@ -579,7 +988,9 @@ function openAddModal() {
   document.getElementById('txAmount').value = '';
   document.getElementById('txNote').value = '';
   document.getElementById('txDate').value = toDateInput(new Date());
+  document.getElementById('txTime').value = '';
   populateCategories('expense');
+  populateMethods('txMethod', METHOD_NONE);
   updateTxTypeHint('expense');
   document.getElementById('addModal').classList.add('show');
   setTimeout(() => document.getElementById('txAmount').focus(), 50);
@@ -596,9 +1007,28 @@ function openEditTransaction(id) {
   document.getElementById('txAmount').value = tx.amount;
   document.getElementById('txNote').value = tx.note || '';
   document.getElementById('txDate').value = tx.date || toDateInput(new Date());
+  document.getElementById('txTime').value = normalizeTime(tx.time);
   populateCategories(typ, tx.category, true);
+  populateMethods('txMethod', tx.method || METHOD_NONE, true);
   updateTxTypeHint(typ);
   document.getElementById('addModal').classList.add('show');
+}
+
+function syncGoalAutoUi() {
+  const on = document.getElementById('goalAutoLink').checked;
+  const startWrap = document.getElementById('goalAutoStartWrap');
+  const hint = document.getElementById('goalAutoHint');
+  const current = document.getElementById('goalCurrent');
+  startWrap.hidden = !on;
+  hint.hidden = !on;
+  current.readOnly = on;
+  current.style.opacity = on ? '0.7' : '';
+  if (on) {
+    if (!document.getElementById('goalAutoStart').value) {
+      document.getElementById('goalAutoStart').value = toDateInput(new Date());
+    }
+    current.value = netSavingsSince(document.getElementById('goalAutoStart').value || '');
+  }
 }
 
 function openGoalModal() {
@@ -608,6 +1038,9 @@ function openGoalModal() {
   document.getElementById('goalName').value = '';
   document.getElementById('goalTarget').value = '';
   document.getElementById('goalCurrent').value = '0';
+  document.getElementById('goalAutoLink').checked = false;
+  document.getElementById('goalAutoStart').value = toDateInput(new Date());
+  syncGoalAutoUi();
   document.getElementById('goalModal').classList.add('show');
   setTimeout(() => document.getElementById('goalName').focus(), 50);
 }
@@ -620,7 +1053,10 @@ function openEditGoal(id) {
   document.getElementById('goalDeleteBtn').hidden = false;
   document.getElementById('goalName').value = goal.name;
   document.getElementById('goalTarget').value = goal.target;
-  document.getElementById('goalCurrent').value = goal.current;
+  document.getElementById('goalAutoLink').checked = !!goal.autoLink;
+  document.getElementById('goalAutoStart').value = goal.autoStartDate || toDateInput(new Date());
+  document.getElementById('goalCurrent').value = goalCurrentAmount(goal);
+  syncGoalAutoUi();
   document.getElementById('goalModal').classList.add('show');
 }
 
@@ -644,6 +1080,8 @@ function saveTransaction() {
     alert('請選擇分類');
     return;
   }
+  const time = normalizeTime(document.getElementById('txTime').value);
+  const method = (document.getElementById('txMethod').value || '').trim();
   const payload = {
     type: normalizeType(document.getElementById('txType').value),
     amount,
@@ -655,13 +1093,21 @@ function saveTransaction() {
     const tx = findById(data.transactions, editingTxId);
     if (!tx) return;
     Object.assign(tx, payload);
+    if (time) tx.time = time;
+    else delete tx.time;
+    if (method) tx.method = method;
+    else delete tx.method;
   } else {
-    data.transactions.push({ id: newId(), ...payload });
+    const row = { id: newId(), ...payload };
+    if (time) row.time = time;
+    if (method) row.method = method;
+    data.transactions.push(row);
   }
   saveData();
   closeModal('addModal');
   document.getElementById('txAmount').value = '';
   document.getElementById('txNote').value = '';
+  document.getElementById('txTime').value = '';
   if (editingTxId === null) switchTab('home');
   editingTxId = null;
   showToast('已儲存交易');
@@ -680,30 +1126,45 @@ function deleteTransaction() {
 function saveGoal() {
   const name = document.getElementById('goalName').value.trim();
   const target = parseAmount(document.getElementById('goalTarget').value);
-  const currentRaw = document.getElementById('goalCurrent').value;
-  const current = String(currentRaw).trim() === '' ? 0 : parseAmount(currentRaw);
+  const autoLink = document.getElementById('goalAutoLink').checked;
+  const autoStartDate = document.getElementById('goalAutoStart').value;
   if (!name || !isFinite(target) || target <= 0) {
     alert('請填寫目標名稱同有效目標金額');
     return;
   }
-  if (!isFinite(current) || current < 0) {
-    alert('請輸入有效嘅已儲金額（不可少於 0）');
+  if (autoLink && !isIsoDate(autoStartDate)) {
+    alert('請選擇自動計算嘅開始日期');
     return;
   }
+  let current;
+  if (autoLink) {
+    current = netSavingsSince(autoStartDate);
+  } else {
+    const currentRaw = document.getElementById('goalCurrent').value;
+    current = String(currentRaw).trim() === '' ? 0 : parseAmount(currentRaw);
+    if (!isFinite(current) || current < 0) {
+      alert('請輸入有效嘅已儲金額（不可少於 0）');
+      return;
+    }
+  }
+  const payload = { name, target, current, autoLink };
+  if (autoLink) payload.autoStartDate = autoStartDate;
   if (editingGoalId !== null) {
     const goal = findById(data.goals, editingGoalId);
     if (!goal) return;
-    goal.name = name;
-    goal.target = target;
-    goal.current = current;
+    Object.assign(goal, payload);
+    if (!autoLink) delete goal.autoStartDate;
   } else {
-    data.goals.push({ id: newId(), name, target, current });
+    const row = { id: newId(), ...payload };
+    if (!autoLink) delete row.autoStartDate;
+    data.goals.push(row);
   }
   saveData();
   closeModal('goalModal');
   document.getElementById('goalName').value = '';
   document.getElementById('goalTarget').value = '';
   document.getElementById('goalCurrent').value = '0';
+  document.getElementById('goalAutoLink').checked = false;
   editingGoalId = null;
   switchTab('goals');
   showToast('已儲存目標');
@@ -717,6 +1178,175 @@ function deleteGoal() {
   saveData();
   closeModal('goalModal');
   showToast('已刪除目標');
+}
+
+function openBillModal() {
+  editingBillId = null;
+  document.getElementById('billModalTitle').textContent = '新增定期帳單';
+  document.getElementById('billDeleteBtn').hidden = true;
+  document.getElementById('billName').value = '';
+  document.getElementById('billAmount').value = '';
+  document.getElementById('billDueDay').value = '';
+  document.getElementById('billNextDue').value = '';
+  document.getElementById('billType').value = 'expense';
+  document.getElementById('billNote').value = '';
+  populateBillCategories('expense', '帳單');
+  populateMethods('billMethod', METHOD_NONE);
+  document.getElementById('billModal').classList.add('show');
+  setTimeout(() => document.getElementById('billName').focus(), 50);
+}
+
+function openEditBill(id) {
+  const bill = findById(data.recurringBills, id);
+  if (!bill) return;
+  editingBillId = bill.id;
+  document.getElementById('billModalTitle').textContent = '編輯定期帳單';
+  document.getElementById('billDeleteBtn').hidden = false;
+  document.getElementById('billName').value = bill.name;
+  document.getElementById('billAmount').value = (bill.amount === null || bill.amount === undefined) ? '' : bill.amount;
+  document.getElementById('billDueDay').value = bill.dueDay || '';
+  document.getElementById('billNextDue').value = bill.nextDue || billDueDate(bill) || '';
+  const typ = normalizeType(bill.type || 'expense');
+  document.getElementById('billType').value = typ;
+  document.getElementById('billNote').value = bill.note || '';
+  populateBillCategories(typ, bill.category, true);
+  populateMethods('billMethod', bill.method || METHOD_NONE, true);
+  document.getElementById('billModal').classList.add('show');
+}
+
+function saveBill() {
+  const name = document.getElementById('billName').value.trim();
+  if (!name) {
+    alert('請填寫帳單名稱');
+    return;
+  }
+  const dueDayRaw = document.getElementById('billDueDay').value;
+  const dueDay = String(dueDayRaw).trim() === '' ? null : Number(dueDayRaw);
+  const nextDue = document.getElementById('billNextDue').value;
+  const hasDay = dueDay !== null && isFinite(dueDay) && dueDay >= 1 && dueDay <= 31;
+  const hasNext = isIsoDate(nextDue);
+  if (!hasDay && !hasNext) {
+    alert('請填寫每月幾號，或者下次到期日');
+    return;
+  }
+  if (dueDayRaw !== '' && !hasDay) {
+    alert('每月幾號請填 1 至 31');
+    return;
+  }
+  const amountRaw = document.getElementById('billAmount').value;
+  let amount = null;
+  if (String(amountRaw).trim() !== '') {
+    amount = parseAmount(amountRaw);
+    if (!isFinite(amount) || amount < 0) {
+      alert('請輸入有效金額，或留空表示金額不固定');
+      return;
+    }
+  }
+  const typ = normalizeType(document.getElementById('billType').value);
+  const category = document.getElementById('billCategory').value;
+  if (!category) {
+    alert('請選擇分類');
+    return;
+  }
+  const payload = {
+    name,
+    amount,
+    type: typ,
+    category,
+    note: document.getElementById('billNote').value.trim(),
+    method: (document.getElementById('billMethod').value || '').trim()
+  };
+  if (hasDay) payload.dueDay = Math.round(dueDay);
+  if (hasNext) payload.nextDue = nextDue;
+  if (editingBillId !== null) {
+    const bill = findById(data.recurringBills, editingBillId);
+    if (!bill) return;
+    delete bill.dueDay;
+    delete bill.nextDue;
+    Object.assign(bill, payload);
+  } else {
+    data.recurringBills.push({ id: newId(), ...payload });
+  }
+  saveData();
+  closeModal('billModal');
+  editingBillId = null;
+  switchTab('more');
+  showToast('已儲存定期帳單');
+}
+
+function deleteBill() {
+  if (editingBillId === null) return;
+  if (!confirm('確定刪除呢個定期帳單？刪除後唔可以還原。')) return;
+  data.recurringBills = data.recurringBills.filter((b) => String(b.id) !== String(editingBillId));
+  editingBillId = null;
+  saveData();
+  closeModal('billModal');
+  showToast('已刪除定期帳單');
+}
+
+let pendingBill = null;
+
+function openConfirmBill(id) {
+  const bill = findById(data.recurringBills, id);
+  if (!bill) return;
+  pendingBill = bill;
+  const due = billDueDate(bill);
+  document.getElementById('confirmBillIntro').textContent =
+    `確認之後先會記一筆${typeLabel(bill.type)}，唔會自動入帳。入帳後會將下次到期日推後。`;
+  const rows = [
+    ['名稱', bill.name],
+    ['類型', typeLabel(bill.type)],
+    ['分類', bill.category || '—'],
+    ['付款方式', bill.method || '未填'],
+    ['備註', bill.note || '無'],
+    ['到期日', due ? formatDate(due) : '未設']
+  ];
+  document.getElementById('confirmBillDetails').innerHTML = rows.map(([k, v]) =>
+    `<div class="confirm-add-row"><span class="k">${escapeHtml(k)}</span><span class="v">${escapeHtml(v)}</span></div>`
+  ).join('');
+  document.getElementById('confirmBillAmount').value =
+    (bill.amount !== null && bill.amount !== undefined) ? bill.amount : '';
+  document.getElementById('confirmBillDate').value = toDateInput(new Date());
+  document.getElementById('confirmBillTime').value = '';
+  document.getElementById('confirmBillModal').classList.add('show');
+}
+
+function cancelConfirmBill() {
+  pendingBill = null;
+  closeModal('confirmBillModal');
+}
+
+function confirmBillRecord() {
+  if (!pendingBill) return;
+  const amount = parseAmount(document.getElementById('confirmBillAmount').value);
+  if (!isFinite(amount) || amount <= 0) {
+    alert('請輸入有效金額先入帳');
+    return;
+  }
+  const date = document.getElementById('confirmBillDate').value;
+  if (!isIsoDate(date)) {
+    alert('請選擇入帳日期');
+    return;
+  }
+  const time = normalizeTime(document.getElementById('confirmBillTime').value);
+  const bill = findById(data.recurringBills, pendingBill.id) || pendingBill;
+  const tx = {
+    id: newId(),
+    type: normalizeType(bill.type),
+    amount,
+    category: bill.category || '帳單',
+    note: bill.note || bill.name,
+    date
+  };
+  if (time) tx.time = time;
+  if (bill.method) tx.method = bill.method;
+  data.transactions.push(tx);
+  advanceBillDue(bill, billDueDate(bill) || date);
+  pendingBill = null;
+  saveData();
+  closeModal('confirmBillModal');
+  switchTab('home');
+  showToast('已入帳，下次到期日已更新');
 }
 
 function todayStamp() {
@@ -748,13 +1378,15 @@ function csvCell(value) {
 }
 
 function exportCsv() {
-  const header = ['日期', '類型', '分類', '金額', '備註'];
+  const header = ['日期', '時間', '類型', '分類', '付款方式', '金額', '備註'];
   const rows = [...data.transactions]
-    .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+    .sort((a, b) => txSortStamp(a).localeCompare(txSortStamp(b)))
     .map((tx) => [
       tx.date,
+      normalizeTime(tx.time),
       typeLabel(tx.type),
       tx.category,
+      tx.method || '',
       Number(tx.amount).toFixed(2),
       tx.note || ''
     ].map(csvCell).join(','));
@@ -787,6 +1419,17 @@ function isValidIncomingGoal(goal) {
   return true;
 }
 
+function isValidIncomingBill(bill) {
+  if (!bill || typeof bill !== 'object') return false;
+  if (bill.id === undefined || bill.id === null || String(bill.id) === '') return false;
+  if (!bill.name || !String(bill.name).trim()) return false;
+  const dueDay = Number(bill.dueDay);
+  const hasDay = isFinite(dueDay) && dueDay >= 1 && dueDay <= 31;
+  if (!hasDay && !isIsoDate(bill.nextDue)) return false;
+  if (bill.type && !isTxType(bill.type)) return false;
+  return true;
+}
+
 function isIsoDate(value) {
   return /^\d{4}-\d{2}-\d{2}$/.test(String(value || ''));
 }
@@ -800,6 +1443,10 @@ function sanitizeTx(tx, fallbackId) {
     note: String(tx.note || '').trim(),
     date: String(tx.date || '')
   };
+  const time = normalizeTime(tx.time) || extractTimeFromNote(out.note);
+  if (time) out.time = time;
+  const method = String(tx.method || '').trim();
+  if (method) out.method = method;
   if (tx.source) out.source = String(tx.source);
   return out;
 }
@@ -812,14 +1459,24 @@ function sanitizeGoal(goal) {
     target: Number(goal.target),
     current: isFinite(current) && current >= 0 ? current : 0
   };
+  if (goal.autoLink) {
+    out.autoLink = true;
+    if (isIsoDate(goal.autoStartDate)) out.autoStartDate = String(goal.autoStartDate);
+    if (out.autoStartDate) out.current = netSavingsSince(out.autoStartDate);
+  }
   if (goal.source) out.source = String(goal.source);
   return out;
+}
+
+function sanitizeBill(bill) {
+  return normalizeStoredBill(bill);
 }
 
 /** Add items whose ids are not already local. Never overwrite or delete local records. */
 function mergeIncoming(incoming) {
   const txs = Array.isArray(incoming && incoming.transactions) ? incoming.transactions : [];
   const goals = Array.isArray(incoming && incoming.goals) ? incoming.goals : [];
+  const bills = Array.isArray(incoming && incoming.recurringBills) ? incoming.recurringBills : [];
   let added = 0;
   txs.forEach((tx) => {
     if (!isValidIncomingTx(tx)) return;
@@ -831,6 +1488,15 @@ function mergeIncoming(incoming) {
     if (!isValidIncomingGoal(goal)) return;
     if (findById(data.goals, goal.id)) return;
     data.goals.push(sanitizeGoal(goal));
+    added += 1;
+  });
+  bills.forEach((bill) => {
+    if (!isValidIncomingBill(bill)) return;
+    if (findById(data.recurringBills, bill.id)) return;
+    const row = sanitizeBill(bill);
+    if (!row) return;
+    if (!row.id) row.id = bill.id;
+    data.recurringBills.push(row);
     added += 1;
   });
   return added;
@@ -886,7 +1552,7 @@ function startInboxSync() {
 }
 
 let pendingImportMode = 'replace';
-let pendingAddTx = null;
+let pendingAddTxs = [];
 
 function canConfirmAdd(tx) {
   if (!tx || typeof tx !== 'object') return false;
@@ -904,49 +1570,122 @@ function clearAddHash() {
 }
 
 function cancelConfirmAdd() {
-  pendingAddTx = null;
+  pendingAddTxs = [];
   closeModal('confirmAddModal');
   clearAddHash();
 }
 
-function openConfirmAddSheet(tx) {
-  pendingAddTx = tx;
+function hasExistingId(tx) {
+  const rawId = tx && tx.id;
+  const hasId = !(rawId === undefined || rawId === null || String(rawId) === '');
+  return hasId && !!findById(data.transactions, rawId);
+}
+
+function confirmRowHtml(tx) {
+  const bits = [
+    (isTxType(tx && tx.type) ? typeLabel(tx.type) : '（無效類型）'),
+    (isFinite(Number(tx && tx.amount)) && Number(tx.amount) > 0) ? formatMoney(tx.amount) : '（無效金額）',
+    (tx && tx.category) ? String(tx.category) : '（未有分類）',
+    (tx && tx.method) ? String(tx.method) : '',
+    (tx && tx.note) ? String(tx.note) : '',
+    isIsoDate(tx && tx.date) ? formatDateTime(tx.date, tx && tx.time) : '（無效日期）'
+  ].filter(Boolean);
+  return escapeHtml(bits.join(' · '));
+}
+
+function openConfirmAddSheet(txs) {
+  const list = Array.isArray(txs) ? txs : [txs];
+  pendingAddTxs = list;
+  const title = document.getElementById('confirmAddTitle');
   const body = document.getElementById('confirmAddBody');
-  const rows = [
-    ['類型', (tx && isTxType(tx.type)) ? typeLabel(tx.type) : '（無效）'],
-    ['金額', (isFinite(Number(tx && tx.amount)) && Number(tx.amount) > 0) ? formatMoney(tx.amount) : '（無效）'],
-    ['分類', (tx && tx.category) ? String(tx.category) : '（未有）'],
-    ['備註', (tx && tx.note) ? String(tx.note) : '無'],
-    ['日期', isIsoDate(tx && tx.date) ? formatDate(tx.date) : '（無效）']
-  ];
-  body.innerHTML = rows.map(([k, v]) =>
-    `<div class="confirm-add-row"><span class="k">${escapeHtml(k)}</span><span class="v">${escapeHtml(v)}</span></div>`
-  ).join('');
+  const validNew = list.filter((tx) => canConfirmAdd(tx) && !hasExistingId(tx));
   const btn = document.getElementById('confirmAddBtn');
-  btn.disabled = !canConfirmAdd(tx);
+
+  if (list.length === 1) {
+    const tx = list[0];
+    if (title) title.textContent = '確認入帳';
+    const rows = [
+      ['類型', (tx && isTxType(tx.type)) ? typeLabel(tx.type) : '（無效）'],
+      ['金額', (isFinite(Number(tx && tx.amount)) && Number(tx.amount) > 0) ? formatMoney(tx.amount) : '（無效）'],
+      ['分類', (tx && tx.category) ? String(tx.category) : '（未有）'],
+      ['付款方式', (tx && tx.method) ? String(tx.method) : '未填'],
+      ['備註', (tx && tx.note) ? String(tx.note) : '無'],
+      ['日期', isIsoDate(tx && tx.date) ? formatDateTime(tx.date, tx && tx.time) : '（無效）']
+    ];
+    body.className = 'confirm-add-details';
+    body.innerHTML = rows.map(([k, v]) =>
+      `<div class="confirm-add-row"><span class="k">${escapeHtml(k)}</span><span class="v">${escapeHtml(v)}</span></div>`
+    ).join('');
+    btn.disabled = !canConfirmAdd(tx);
+  } else {
+    if (title) title.textContent = `確認入帳（${list.length} 筆）`;
+    body.className = 'confirm-add-details confirm-add-list';
+    body.innerHTML = list.map((tx) => {
+      let flag = '';
+      if (!canConfirmAdd(tx)) flag = '<div class="invalid">資料不完整，會略過</div>';
+      else if (hasExistingId(tx)) flag = '<div class="skip">已經入咗帳，會略過</div>';
+      return `<div class="confirm-add-item"><div class="amt">${confirmRowHtml(tx)}</div>${flag}</div>`;
+    }).join('');
+    btn.disabled = validNew.length === 0;
+  }
   document.getElementById('confirmAddModal').classList.add('show');
 }
 
 function confirmAddFromLink() {
-  if (!pendingAddTx || !canConfirmAdd(pendingAddTx)) return;
-  const rawId = pendingAddTx.id;
-  const hasId = !(rawId === undefined || rawId === null || String(rawId) === '');
-  if (hasId && findById(data.transactions, rawId)) {
-    showToast('呢筆記錄已經入咗帳');
-    cancelConfirmAdd();
+  const list = pendingAddTxs || [];
+  if (!list.length) return;
+
+  if (list.length === 1) {
+    const pendingAddTx = list[0];
+    if (!canConfirmAdd(pendingAddTx)) return;
+    if (hasExistingId(pendingAddTx)) {
+      showToast('呢筆記錄已經入咗帳');
+      cancelConfirmAdd();
+      return;
+    }
+    const tx = sanitizeTx({
+      ...pendingAddTx,
+      source: pendingAddTx.source || 'assistant'
+    }, newId());
+    data.transactions.push(tx);
+    saveData();
+    pendingAddTxs = [];
+    closeModal('confirmAddModal');
+    clearAddHash();
+    switchTab('home');
+    showToast('已入帳');
     return;
   }
-  const tx = sanitizeTx({
-    ...pendingAddTx,
-    source: pendingAddTx.source || 'assistant'
-  }, newId());
-  data.transactions.push(tx);
-  saveData();
-  pendingAddTx = null;
+
+  let added = 0;
+  let skipped = 0;
+  let invalid = 0;
+  list.forEach((raw) => {
+    if (!canConfirmAdd(raw)) {
+      invalid += 1;
+      return;
+    }
+    if (hasExistingId(raw)) {
+      skipped += 1;
+      return;
+    }
+    const tx = sanitizeTx({
+      ...raw,
+      source: raw.source || 'assistant'
+    }, newId());
+    data.transactions.push(tx);
+    added += 1;
+  });
+  if (added > 0) saveData();
+  pendingAddTxs = [];
   closeModal('confirmAddModal');
   clearAddHash();
   switchTab('home');
-  showToast('已入帳');
+  const parts = [];
+  if (added) parts.push(`已入帳 ${added} 筆`);
+  if (skipped) parts.push(`略過 ${skipped} 筆已存在`);
+  if (invalid) parts.push(`略過 ${invalid} 筆無效`);
+  showToast(parts.join('，') || '冇新記錄可以入帳');
 }
 
 function handleAddHash() {
@@ -964,7 +1703,15 @@ function handleAddHash() {
     clearAddHash();
     return;
   }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+  if (Array.isArray(parsed)) {
+    if (!parsed.length) {
+      clearAddHash();
+      return;
+    }
+    openConfirmAddSheet(parsed);
+    return;
+  }
+  if (!parsed || typeof parsed !== 'object') {
     clearAddHash();
     return;
   }
@@ -989,9 +1736,11 @@ function importFromFile(file) {
     }
     const txCount = parsed.transactions.length;
     const goalCount = parsed.goals.length;
+    const billCount = Array.isArray(parsed.recurringBills) ? parsed.recurringBills.length : 0;
+    const billBit = billCount ? `、${billCount} 個定期帳單` : '';
     if (mode === 'merge') {
       const ok = confirm(
-        `即將合併備份入面未有嘅記錄（${txCount} 筆交易、${goalCount} 個目標）。已有嘅記錄唔會改動。確定？`
+        `即將合併備份入面未有嘅記錄（${txCount} 筆交易、${goalCount} 個目標${billBit}）。已有嘅記錄唔會改動。確定？`
       );
       if (!ok) return;
       const added = mergeIncoming(parsed);
@@ -1000,7 +1749,7 @@ function importFromFile(file) {
       return;
     }
     const ok = confirm(
-      `即將匯入 ${txCount} 筆交易、${goalCount} 個目標，並完全取代而家所有資料。此操作無法還原。確定要繼續？`
+      `即將匯入 ${txCount} 筆交易、${goalCount} 個目標${billBit}，並完全取代而家所有資料。此操作無法還原。確定要繼續？`
     );
     if (!ok) return;
     data = normalizeData(parsed);
@@ -1020,7 +1769,18 @@ function bindEvents() {
   document.getElementById('txDeleteBtn').addEventListener('click', deleteTransaction);
   document.getElementById('saveGoalBtn').addEventListener('click', saveGoal);
   document.getElementById('goalDeleteBtn').addEventListener('click', deleteGoal);
+  document.getElementById('goalAutoLink').addEventListener('change', syncGoalAutoUi);
+  document.getElementById('goalAutoStart').addEventListener('change', () => {
+    if (document.getElementById('goalAutoLink').checked) syncGoalAutoUi();
+  });
   document.getElementById('saveBudgetBtn').addEventListener('click', saveBudget);
+  document.getElementById('saveBillBtn').addEventListener('click', saveBill);
+  document.getElementById('billDeleteBtn').addEventListener('click', deleteBill);
+  document.getElementById('billType').addEventListener('change', (ev) => {
+    populateBillCategories(ev.target.value);
+  });
+  document.getElementById('confirmBillBtn').addEventListener('click', confirmBillRecord);
+  document.getElementById('cancelBillBtn').addEventListener('click', cancelConfirmBill);
   document.getElementById('exportJsonBtn').addEventListener('click', exportJson);
   document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
   document.getElementById('importMergeBtn').addEventListener('click', () => {
@@ -1042,15 +1802,24 @@ function bindEvents() {
     document.getElementById('syncBanner').hidden = true;
   });
   window.addEventListener('hashchange', handleAddHash);
-  ['txSearch', 'filterMonth', 'filterType', 'filterCategory'].forEach((id) => {
+  document.getElementById('viewMonth').addEventListener('change', onMonthSelectChange);
+  document.getElementById('chartMonth').addEventListener('change', onMonthSelectChange);
+  document.getElementById('homeMonthPrev').addEventListener('click', () => stepViewMonth(-1));
+  document.getElementById('homeMonthNext').addEventListener('click', () => stepViewMonth(1));
+  ['txSearch', 'filterMonth', 'filterType', 'filterCategory', 'filterMethod'].forEach((id) => {
     const el = document.getElementById(id);
+    if (!el) return;
     const evt = id === 'txSearch' ? 'input' : 'change';
-    el.addEventListener(evt, renderTransactions);
+    el.addEventListener(evt, (ev) => {
+      if (id === 'filterMonth') onMonthSelectChange(ev);
+      else renderTransactions();
+    });
   });
   document.querySelectorAll('.modal').forEach((modal) => {
     modal.addEventListener('click', (ev) => {
       if (ev.target !== modal) return;
       if (modal.id === 'confirmAddModal') cancelConfirmAdd();
+      else if (modal.id === 'confirmBillModal') cancelConfirmBill();
       else closeModal(modal.id);
     });
   });
@@ -1065,6 +1834,7 @@ function registerServiceWorker() {
 
 bindEvents();
 populateCategories('expense');
+populateMethods('txMethod', METHOD_NONE);
 loadData();
 registerServiceWorker();
 startInboxSync();

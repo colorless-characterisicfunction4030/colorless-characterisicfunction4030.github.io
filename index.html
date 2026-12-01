@@ -20,18 +20,24 @@
 <div id="syncBanner" class="banner banner-sync" hidden role="status"></div>
 
 <div id="home" class="tab active">
+  <div id="billsBanner" class="banner banner-bills" hidden></div>
   <div id="budgetBanner" class="banner" hidden></div>
+  <div class="month-bar">
+    <button type="button" class="month-nav" id="homeMonthPrev" aria-label="上一個月">‹</button>
+    <select id="viewMonth" aria-label="檢視月份"></select>
+    <button type="button" class="month-nav" id="homeMonthNext" aria-label="下一個月">›</button>
+  </div>
   <div class="summary">
     <div>
-      <div class="label">本月支出</div>
+      <div class="label" id="monthExpenseLabel">本月支出</div>
       <div class="value negative" id="monthExpense">$0.00</div>
     </div>
     <div>
-      <div class="label">本月收入</div>
+      <div class="label" id="monthIncomeLabel">本月收入</div>
       <div class="value positive" id="monthIncome">$0.00</div>
     </div>
     <div>
-      <div class="label">淨儲蓄</div>
+      <div class="label" id="monthNetLabel">淨儲蓄</div>
       <div class="value" id="monthNet">$0.00</div>
     </div>
   </div>
@@ -39,7 +45,7 @@
   <div class="section">
     <h2>交易紀錄 <span class="list-count" id="txCount"></span></h2>
     <div class="filter-bar">
-      <input type="search" id="txSearch" placeholder="搜尋備註或分類" autocomplete="off" enterkeyhint="search">
+      <input type="search" id="txSearch" placeholder="搜尋備註、分類或付款方式" autocomplete="off" enterkeyhint="search">
       <div class="filter-row">
         <select id="filterMonth" aria-label="月份"></select>
         <select id="filterType" aria-label="類型">
@@ -49,6 +55,7 @@
           <option value="transfer">轉帳</option>
         </select>
         <select id="filterCategory" aria-label="分類"></select>
+        <select id="filterMethod" aria-label="付款方式"></select>
       </div>
     </div>
     <div class="tx-list" id="txList"></div>
@@ -56,12 +63,15 @@
 </div>
 
 <div id="charts" class="tab">
+  <div class="month-bar month-bar-in-tab">
+    <select id="chartMonth" aria-label="圖表月份"></select>
+  </div>
   <div class="section">
-    <h2>本月支出分類</h2>
+    <h2 id="catChartTitle">本月支出分類</h2>
     <div id="catChart"></div>
   </div>
   <div class="section">
-    <h2>近六個月收支</h2>
+    <h2 id="trendChartTitle">近六個月收支</h2>
     <div id="trendChart"></div>
   </div>
 </div>
@@ -77,7 +87,7 @@
 <div id="more" class="tab">
   <div class="section">
     <h2>每月預算</h2>
-    <p class="hint">設定每月總預算，亦都可以為個別支出分類加預算。超支時主頁會顯示提醒。留空即代表唔設該項預算。</p>
+    <p class="hint">設定每月總預算，亦都可以為個別支出分類加預算。超支時主頁會顯示提醒。留空即代表唔設該項預算。主頁同圖表可以揀月份，預算上限會套用到你而家睇緊嗰個月。</p>
     <div class="form-group">
       <label for="budgetOverall">每月總預算 (HKD)</label>
       <input type="number" id="budgetOverall" placeholder="例如 15000" step="0.01" min="0" inputmode="decimal">
@@ -87,16 +97,22 @@
     <button type="button" class="btn" id="saveBudgetBtn">儲存預算</button>
   </div>
   <div class="section">
+    <h2>定期帳單</h2>
+    <p class="hint">例如保險、管理費、健身月費或信用卡還款日。到期前後會喺主頁提醒，<strong>唔會自動入帳</strong>；撳提醒之後確認先會記一筆。金額唔固定（例如信用卡結欠）可以留空，確認時先填。</p>
+    <div class="bill-list" id="billList"></div>
+    <button type="button" class="btn" onclick="openBillModal()">＋ 新增定期帳單</button>
+  </div>
+  <div class="section">
     <h2>備份資料</h2>
     <p class="hint">所有資料只存放喺呢部裝置嘅瀏覽器入面（鍵名 financeApp_v1），唔會上傳到伺服器。換機或者清瀏覽器資料前，請先匯出備份。</p>
-    <p class="hint">你可以喺對話入面同助手講你用咗啲乜（例如「今日午餐 68 蚊」）。助手記低之後，打開或重新整理呢個 App 就會同步；或者撳助手傳俾你嘅確認入帳連結。</p>
+    <p class="hint">你可以喺對話入面同助手講你用咗啲乜（例如「今日午餐 68 蚊」）。助手記低之後，打開或重新整理呢個 App 就會同步；或者撳助手傳俾你嘅確認入帳連結（一筆或者一批都可以）。大批記錄請用下面嘅「匯入並合併」。</p>
     <button type="button" class="btn" id="exportJsonBtn">匯出 JSON 備份</button>
     <button type="button" class="btn secondary" id="exportCsvBtn">匯出交易 CSV</button>
     <button type="button" class="btn secondary" id="importMergeBtn">匯入並合併</button>
     <button type="button" class="btn secondary" id="importReplaceBtn">匯入並取代全部</button>
     <input type="file" id="importFile" class="hidden-file" accept="application/json,.json">
     <p class="hint">「合併」只會加入備份入面未有嘅記錄，已有嘅唔會改動。</p>
-    <p class="warn-note">「取代全部」會完全取代而家所有交易、目標同預算，無法還原。請先匯出現有資料再匯入。</p>
+    <p class="warn-note">「取代全部」會完全取代而家所有交易、目標、預算同定期帳單，無法還原。請先匯出現有資料再匯入。</p>
   </div>
 </div>
 
@@ -145,12 +161,22 @@
       <select id="txCategory"></select>
     </div>
     <div class="form-group">
+      <label for="txMethod">付款方式</label>
+      <select id="txMethod"></select>
+    </div>
+    <div class="form-group">
       <label for="txNote">備註</label>
       <input type="text" id="txNote" placeholder="可選">
     </div>
-    <div class="form-group">
-      <label for="txDate">日期</label>
-      <input type="date" id="txDate">
+    <div class="form-row">
+      <div class="form-group">
+        <label for="txDate">日期</label>
+        <input type="date" id="txDate">
+      </div>
+      <div class="form-group">
+        <label for="txTime">時間（可選）</label>
+        <input type="time" id="txTime">
+      </div>
     </div>
     <button type="button" class="btn" id="saveTxBtn">儲存</button>
     <button type="button" class="btn danger" id="txDeleteBtn" hidden>刪除交易</button>
@@ -170,9 +196,21 @@
       <label for="goalTarget">目標金額</label>
       <input type="number" id="goalTarget" placeholder="0" step="0.01" min="0.01" inputmode="decimal">
     </div>
+    <div class="form-group check-row">
+      <label class="check-label">
+        <input type="checkbox" id="goalAutoLink">
+        <span>按收支自動計算已儲金額</span>
+      </label>
+      <p class="hint" style="margin:8px 0 0">開咗之後，會用開始日期起嘅收入減支出（轉帳唔計）自動更新。關掉就可以改回手動輸入「目前已儲」。</p>
+    </div>
+    <div class="form-group" id="goalAutoStartWrap" hidden>
+      <label for="goalAutoStart">開始日期</label>
+      <input type="date" id="goalAutoStart">
+    </div>
     <div class="form-group">
       <label for="goalCurrent">目前已儲</label>
       <input type="number" id="goalCurrent" placeholder="0" value="0" step="0.01" min="0" inputmode="decimal">
+      <p class="hint" id="goalAutoHint" hidden>呢個金額會跟住你嘅收支自動更新，唔使手動改。</p>
     </div>
     <button type="button" class="btn" id="saveGoalBtn">儲存</button>
     <button type="button" class="btn danger" id="goalDeleteBtn" hidden>刪除目標</button>
@@ -180,10 +218,84 @@
   </div>
 </div>
 
+<!-- Add / Edit Recurring Bill Modal -->
+<div class="modal" id="billModal">
+  <div class="modal-content">
+    <h2 id="billModalTitle" style="margin-bottom:16px">新增定期帳單</h2>
+    <div class="form-group">
+      <label for="billName">名稱</label>
+      <input type="text" id="billName" placeholder="例如：宏利保險、管理費、健身月費、恒生卡">
+    </div>
+    <div class="form-group">
+      <label for="billAmount">金額 (HKD，可選)</label>
+      <input type="number" id="billAmount" placeholder="唔固定可留空" step="0.01" min="0" inputmode="decimal">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="billDueDay">每月幾號</label>
+        <input type="number" id="billDueDay" placeholder="1–31" min="1" max="31" inputmode="numeric">
+      </div>
+      <div class="form-group">
+        <label for="billNextDue">下次到期日</label>
+        <input type="date" id="billNextDue">
+      </div>
+    </div>
+    <p class="hint">至少填其中一項。同時填嘅話，會先用「下次到期日」，入帳後再按每月幾號計下一次。</p>
+    <div class="form-group">
+      <label for="billType">入帳類型</label>
+      <select id="billType">
+        <option value="expense">支出</option>
+        <option value="transfer">轉帳（例如還卡）</option>
+        <option value="income">收入</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="billCategory">分類</label>
+      <select id="billCategory"></select>
+    </div>
+    <div class="form-group">
+      <label for="billMethod">付款方式</label>
+      <select id="billMethod"></select>
+    </div>
+    <div class="form-group">
+      <label for="billNote">備註</label>
+      <input type="text" id="billNote" placeholder="可選">
+    </div>
+    <button type="button" class="btn" id="saveBillBtn">儲存</button>
+    <button type="button" class="btn danger" id="billDeleteBtn" hidden>刪除帳單</button>
+    <button type="button" class="btn secondary" onclick="closeModal('billModal')">取消</button>
+  </div>
+</div>
+
+<!-- Confirm recording a recurring bill -->
+<div class="modal" id="confirmBillModal">
+  <div class="modal-content">
+    <h2 style="margin-bottom:16px">確認記一筆帳單</h2>
+    <p class="hint" id="confirmBillIntro"></p>
+    <div id="confirmBillDetails" class="confirm-add-details"></div>
+    <div class="form-group">
+      <label for="confirmBillAmount">金額 (HKD)</label>
+      <input type="number" id="confirmBillAmount" placeholder="0.00" step="0.01" min="0.01" inputmode="decimal">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="confirmBillDate">入帳日期</label>
+        <input type="date" id="confirmBillDate">
+      </div>
+      <div class="form-group">
+        <label for="confirmBillTime">時間（可選）</label>
+        <input type="time" id="confirmBillTime">
+      </div>
+    </div>
+    <button type="button" class="btn" id="confirmBillBtn">確認入帳</button>
+    <button type="button" class="btn secondary" id="cancelBillBtn">取消</button>
+  </div>
+</div>
+
 <!-- Confirm a transaction from #add= deep link -->
 <div class="modal" id="confirmAddModal">
   <div class="modal-content">
-    <h2 style="margin-bottom:16px">確認入帳</h2>
+    <h2 id="confirmAddTitle" style="margin-bottom:16px">確認入帳</h2>
     <div id="confirmAddBody" class="confirm-add-details"></div>
     <button type="button" class="btn" id="confirmAddBtn">確認入帳</button>
     <button type="button" class="btn secondary" id="cancelAddBtn">取消</button>

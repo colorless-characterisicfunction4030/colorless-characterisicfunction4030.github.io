@@ -378,3 +378,114 @@ input, select, textarea {
   opacity: 0.85;
 }
 .tx-type-hint[hidden] { display: none; }
+
+.month-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 12px 0;
+}
+.month-bar-in-tab { margin: 12px 16px 0; }
+.month-bar select { flex: 1; }
+.month-nav {
+  flex-shrink: 0;
+  width: 44px;
+  min-height: 44px;
+  border: none;
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+  font-family: inherit;
+}
+.month-nav:active { filter: brightness(1.15); }
+
+.filter-row { flex-wrap: wrap; }
+.filter-row select { min-width: calc(50% - 8px); }
+
+.form-row {
+  display: flex;
+  gap: 10px;
+}
+.form-row .form-group { flex: 1; min-width: 0; }
+
+.method-tag {
+  font-size: 0.75rem;
+  font-weight: normal;
+  opacity: 0.75;
+}
+
+.check-row .check-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.95rem;
+  margin-bottom: 0;
+  cursor: pointer;
+}
+.check-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
+
+.banner-bills {
+  background: #1e2a24;
+  border-color: var(--accent);
+}
+.bill-alert, .bill-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: none;
+  background: #2a2621;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  border-radius: 8px;
+  padding: 10px 12px;
+  min-height: 44px;
+  cursor: pointer;
+  margin-top: 8px;
+}
+.bill-alert:active, .bill-item:active { filter: brightness(1.15); }
+.bill-alert .bill-action, .bill-item .bill-action {
+  flex-shrink: 0;
+  color: var(--amber);
+  font-weight: bold;
+  font-size: 0.85rem;
+}
+.bill-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
+.bill-item .bill-meta { font-size: 0.85rem; opacity: 0.75; margin-top: 2px; }
+.bill-due-today { color: var(--amber); font-weight: bold; opacity: 1; }
+.bill-overdue { color: var(--danger); font-weight: bold; opacity: 1; }
+
+.confirm-add-list { display: flex; flex-direction: column; gap: 8px; }
+.confirm-add-item {
+  background: #221e19;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.confirm-add-item .amt { font-weight: bold; font-variant-numeric: tabular-nums; }
+.confirm-add-item .skip { font-size: 0.8rem; color: var(--amber); margin-top: 4px; }
+.confirm-add-item .invalid { font-size: 0.8rem; color: var(--danger); margin-top: 4px; }
+.goal-auto-tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: normal;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #1e2a24;
+  color: #7dcea0;
+  vertical-align: middle;
+}
